@@ -2,6 +2,7 @@ package strategy
 
 import (
 	"errors"
+	"sort"
 	"sync"
 )
 
@@ -37,6 +38,7 @@ func (g *Graph) AddEdge(from, to string) {
 }
 
 // snapshot 在读取锁下拷贝图的邻接表与节点列表，保证读取时不会与写入并发访问 map。
+// 节点列表已排序，保证遍历顺序确定性。
 func (g *Graph) snapshot() (map[string][]string, []string) {
 	g.mu.RLock()
 	defer g.mu.RUnlock()
@@ -50,6 +52,7 @@ func (g *Graph) snapshot() (map[string][]string, []string) {
 	for n := range g.nodes {
 		nodes = append(nodes, n)
 	}
+	sort.Strings(nodes)
 	return adj, nodes
 }
 
