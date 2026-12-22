@@ -87,9 +87,10 @@ func (r *Runner) Run(ctx context.Context, n int, task func(i int) (*Result, erro
 	var wg sync.WaitGroup
 	for i := 0; i < n; i++ {
 		wg.Add(1)
+		idx := i // 捕获当前迭代索引，避免 goroutine 间共享循环变量
 		pool.Submit(func() {
 			defer wg.Done()
-			if result, err := task(i); err == nil {
+			if result, err := task(idx); err == nil {
 				r.mu.Lock()
 				r.results = append(r.results, result)
 				r.mu.Unlock()
