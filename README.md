@@ -1,42 +1,101 @@
-# The Art of War in Go
+# The Art of War
 
-孙子兵法，以 Go 重写。不战而屈人之兵，无锁而协同并发。
+Ancient wisdom for modern strategic decisions.
 
-*The Art of War*, rewritten in Go. Win without fighting, synchronize without locking.
+The Art of War is a general-purpose strategic decision Agent Skill based on Sun Tzu's classic text. It applies the thirteen chapters of strategic thought to decision-making, planning, resource allocation, competition, cooperation, uncertainty, risk management, and adaptation.
 
-## 设计总览 / Overview
+Applicable domains include but are not limited to:
 
-十三篇原著思想映射到软件工程概念，每篇包含真实可运行的 Go 实现：
+- business and commerce
+- strategic planning
+- market competition
+- resource allocation
+- project management
+- learning and education
+- career development
+- negotiation and cooperation
+- travel planning
+- scientific research
+- software engineering
+- daily personal decisions
 
-| 篇 | 原著思想 | 工程映射 | 包 |
-|---|---|---|---|
-| 始计篇 | 决策与成本评估 | 依赖注入与配置 | `计` |
-| 作战篇 | 资源预算与执行成本 | 资源池与预算 | `战` |
-| 谋攻篇 | 最优策略与最小代价 | 策略模式 | `谋` |
-| 军形篇 | 状态机与系统稳定性 | 有限状态机 | `形` |
-| 兵势篇 | Goroutine 与并发调度 | 并发原语 | `势` |
-| 虚实篇 | 负载均衡与资源分配 | 负载均衡器 | `虚` |
-| 军争篇 | 并发竞争与竞态条件 | 竞争检测 | `争` |
-| 九变篇 | 动态策略切换 | 策略热切换 | `变` |
-| 行军篇 | 系统监控与异常检测 | 健康检查 | `行` |
-| 地形篇 | 网络拓扑与路径规划 | 路由与拓扑 | `地` |
-| 九地篇 | 分布式系统与故障恢复 | 分布式协调 | `地` |
-| 火攻篇 | 事件触发与级联传播 | 事件总线 | `火` |
-| 用间篇 | 信息收集与可观测性 | 观测与埋点 | `间` |
+These domains are examples only, not a functional whitelist. The same functions work across all domains without modification.
 
-## 快速开始 / Quick Start
+## Project Structure
 
-```go
-go get github.com/Haohao-end/the-art-of-war-go
+```
+.
+├── main.go                 # CLI executable: stdin JSON -> stdout JSON
+├── main_test.go            # end-to-end tests
+├── go.mod                  # module github.com/Haohao-end/the-art-of-war
+└── internal/strategy/      # thirteen strategic function libraries
+    ├── assess.go           # Chapter 1: decision evaluation
+    ├── budget.go           # Chapter 2: resource budgeting
+    ├── reuse.go            # Chapter 3: capability reuse and coverage
+    ├── guard.go            # Chapter 4: prerequisite checking
+    ├── schedule.go         # Chapter 5: dependency-based scheduling
+    ├── prioritize.go       # Chapter 6: resource-constrained prioritization
+    ├── conflicts.go        # Chapter 7: resource conflict detection
+    ├── adapt.go            # Chapter 8: dynamic strategy switching
+    ├── observe.go          # Chapter 9: health monitoring and anomaly detection
+    ├── topology.go         # Chapter 10: dependency graph analysis
+    ├── recover.go          # Chapter 11: failure recovery strategy
+    ├── impact.go           # Chapter 12: change impact analysis
+    ├── investigate.go      # Chapter 13: evidence gap and contradiction analysis
+    └── errors.go           # shared error definitions
 ```
 
-## 测试 / Tests
+## Positioning
 
-```go
+This is a strategic decision skill, not a software development tool.
+
+The thirteen chapters represent universal strategic principles. The functions are deterministic computation tools available when calculation, verification, or structured analysis improves the decision. The Agent (you) handles semantics, evidence collection, and decision-making.
+
+## Quick Start
+
+```bash
+# Build
+go build -o art-of-war .
+
+# List all commands
+./art-of-war list
+
+# View command help
+./art-of-war help assess
+
+# Run with stdin JSON
+echo '{"options":[{"name":"A","metrics":[{"name":"cost","weight":1,"value":10,"baseline":20,"type":"cost"}]}]}' | ./art-of-war assess
+```
+
+## Commands
+
+| Command | Chapter | Problem |
+|---------|---------|---------|
+| `assess` | 始计篇 | Compare and rank candidate options with weighted scoring |
+| `budget` | 作战篇 | Calculate resource budget, consumption, remaining, and shortfall |
+| `reuse` | 谋攻篇 | Analyze existing resources, capabilities, and coverage |
+| `guard` | 军形篇 | Check prerequisites, constraints, and risks before action |
+| `schedule` | 兵势篇 | Coordinate tasks, dependencies, shared resources, and concurrency |
+| `prioritize` | 虚实篇 | Determine resource allocation priority under constraints |
+| `conflicts` | 军争篇 | Detect resource competition and conflicts |
+| `adapt` | 九变篇 | Adjust strategy based on environmental changes and feedback |
+| `observe` | 行军篇 | Identify trends and anomalies from real observations |
+| `topology` | 地形篇 | Analyze dependency relationships and structure between entities |
+| `recover` | 九地篇 | Choose continue, adjust, restore, verify, or stop |
+| `impact` | 火攻篇 | Analyze direct and indirect impact of actions or changes |
+| `investigate` | 用间篇 | Identify information gaps, evidence conflicts, and sources |
+
+## Testing
+
+```bash
+go build ./...
+go vet ./...
+gofmt -l .
 go test ./...
 go test -race ./...
+go test -shuffle=on -count=5 ./...
 ```
 
 ## License
 
-MIT
+MIT License, see [LICENSE](LICENSE).
