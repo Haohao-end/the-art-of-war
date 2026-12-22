@@ -70,41 +70,8 @@ func Impact(nodes []string, edges []struct{ From, To string }, changed string) (
 	}, nil
 }
 
-// Affected 是 Impact 的别名，兼容直接调用。
-func Affected(nodes []string, edges []struct{ From, To string }, changed string) (*ImpactResult, error) {
-	return Impact(nodes, edges, changed)
-}
-
-// Chain 返回变更传递链，包含变更节点及所有可达影响节点。
-// 先输出变更节点，再按 BFS 顺序输出影响节点。
-func Chain(nodes []string, edges []struct{ From, To string }, changed string) []string {
-	result, err := Impact(nodes, edges, changed)
-	if err != nil {
-		return nil
-	}
-	seen := map[string]bool{}
-	var chain []string
-	chain = append(chain, changed)
-	seen[changed] = true
-	for _, node := range append(result.Direct, result.Indirect...) {
-		if !seen[node] {
-			seen[node] = true
-			chain = append(chain, node)
-		}
-	}
-	return chain
-}
-
 // ErrEmptyChange 不能对空变更进行分析。
 var ErrEmptyChange = fmt.Errorf("strategy: empty change")
 
 // ErrUnknownNode 变更节点不在图中。
 var ErrUnknownNode = fmt.Errorf("strategy: unknown node")
-
-// CheckHealth 检查系统健康。
-func CheckHealth(ok bool) (string, error) {
-	if !ok {
-		return "unhealthy", nil
-	}
-	return "healthy", nil
-}

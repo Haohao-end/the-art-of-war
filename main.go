@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Haohao-end/the-art-of-war/internal/strategy"
 )
@@ -231,10 +232,10 @@ func (c *CLI) assess(input string) (string, error) {
 	}
 
 	scores := make([]struct {
-		Name      string
-		Overall   float64
-		Worst     string
-		Metrics   []struct {
+		Name    string
+		Overall float64
+		Worst   string
+		Metrics []struct {
 			Name    string
 			Contrib float64
 		}
@@ -274,10 +275,10 @@ func (c *CLI) assess(input string) (string, error) {
 			}{Name: m.Name, Contrib: m.Value})
 		}
 		scores = append(scores, struct {
-			Name      string
-			Overall   float64
-			Worst     string
-			Metrics   []struct {
+			Name    string
+			Overall float64
+			Worst   string
+			Metrics []struct {
 				Name    string
 				Contrib float64
 			}
@@ -713,37 +714,38 @@ type adaptRequest struct {
 	Observations       map[string]interface{} `json:"observations"`
 }
 
-// adapt 实现 adapt 命令。
+// adapt 实现 adapt 命令：委托 strategy.Adapt，JSON 序列化返回。
 func (c *CLI) adapt(input string) (string, error) {
 	var req adaptRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
-	action := "continue"
-	plan := req.CurrentPlan
-	reason := "constraints still satisfied"
-
-	if len(req.ConstraintsChanged) > 0 {
-		if len(req.Alternatives) > 0 {
-			action = "switch"
-			// 不以输入顺序默认取首个；按字典序确定候选顺序，避免 first-item bias。
-			sorted := make([]string, len(req.Alternatives))
-			copy(sorted, req.Alternatives)
-			sort.Strings(sorted)
-			plan = sorted[0]
-			reason = "constraints changed, switch to alternative"
-		} else {
-			action = "stop"
-			plan = ""
-			reason = "constraints changed, no alternative available"
-		}
+	res, err := strategy.Adapt(strategy.AdaptRequest{
+		CurrentPlan:        req.CurrentPlan,
+		Alternatives:       req.Alternatives,
+		ConstraintsChanged: req.ConstraintsChanged,
+		Observations:       req.Observations,
+	})
+	if err != nil {
+		return jsonError(err)
 	}
 
 	result := map[string]interface{}{
-		"action": action,
-		"plan":   plan,
-		"reason": reason,
+		"action": res.Action,
+		"reason": res.Reason,
+	}
+	if res.Plan != "" {
+		result["plan"] = res.Plan
+	}
+	if len(res.Plans) > 0 {
+		result["plans"] = res.Plans
+	}
+	if len(res.Unknowns) > 0 {
+		result["unknowns"] = res.Unknowns
+	}
+	if len(res.MissingCriterias) > 0 {
+		result["missing_criteria"] = res.MissingCriterias
 	}
 	return marshalJSON(result)
 }
@@ -897,48 +899,25 @@ type recoverRequest struct {
 	IsIdempotent bool   `json:"is_idempotent"`
 }
 
-// recover 实现 recover 命令。
+// recover 实现 recover 命令：委托 strategy.Recover，共享同一套判断逻辑。
 func (c *CLI) recover(input string) (string, error) {
 	var req recoverRequest
 	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
-	action := "stop"
-	waitMs := 0
-	reason := ""
-
-	switch req.FailureKind {
-	case "transient":
-		// 不退避超过剩余预算；仅当尝试次数耗尽（attempts >= budget）时停止，
-		// 而非固定阈值。预算未耗尽时重试，退避按指数退避且受预算限制。
-		if req.Attempts >= req.Budget {
-			action = "stop"
-			reason = "max retries exhausted by budget"
-		} else if req.Budget <= 0 {
-			action = "stop"
-			waitMs = 0
-			reason = "no budget remaining, cannot retry"
-		} else {
-			action = "retry"
-			// 指数退避，受剩余预算限制，而非固定上限。
-			backoff := math.Pow(2, float64(req.Attempts)) * 1000
-			waitMs = int(math.Min(backoff, float64(req.Budget)*1000))
-			reason = "transient failure, retry with backoff"
-		}
-	case "permanent":
-		action = "switch"
-		reason = "permanent failure, no retry"
-	case "unknown":
-		action = "check"
-		waitMs = 0
-		reason = "unknown result, verify state before retry"
-	default:
-		return jsonError(errors.New("recover: unknown failure kind"))
+	kind := strategy.FailureKind(req.FailureKind)
+	res, err := strategy.Recover(kind, req.Attempts, req.Budget)
+	if err != nil {
+		return jsonError(err)
 	}
 
-	// 非幂等操作未知结果时，优先核对状态
-	if req.FailureKind == "unknown" && !req.IsIdempotent {
+	action := res.Action
+	reason := res.Reason
+	waitMs := int(res.WaitTime / time.Millisecond)
+
+	// 非幂等操作未知结果时，优先核对状态（CLI 规则与 strategy.Recover 并行生效）。
+	if kind == strategy.Unknown && !req.IsIdempotent {
 		action = "check"
 		reason = "non-idempotent operation, verify state first"
 	}

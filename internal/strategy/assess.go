@@ -57,8 +57,10 @@ func Normalize(metrics []Metric) ([]Metric, error) {
 		switch m.Type {
 		case "cost":
 			score = costScore(m.Value, m.BaseLine)
-		default:
+		case "benefit":
 			score = benefitScore(m.Value, m.BaseLine)
+		default:
+			return nil, ErrUnknownMetricType
 		}
 		result = append(result, Metric{
 			Name:  m.Name,
@@ -102,20 +104,30 @@ func WorstMetric(metrics []Metric) (string, error) {
 	return scores[len(scores)-1].Name, nil
 }
 
+// scoreMetric 按类型计算单一度量的归属值（direction-aware：成本越低越好，收益越高越好）。
+func scoreMetric(m Metric) float64 {
+	switch m.Type {
+	case "cost":
+		return costScore(m.Value, m.BaseLine)
+	case "benefit":
+		return benefitScore(m.Value, m.BaseLine)
+	}
+	return 0
+}
+
 // Dominant 检查一方是否在所有度量上都优于另一方。
+// 按指标身份（Name）对齐，而不是按数组位置；方向由类型决定。
 func Dominant(white, black []Metric) bool {
-	if len(white) != len(black) || len(white) == 0 {
+	if len(white) == 0 {
 		return false
 	}
-	for i := range white {
-		var wVal, bVal float64
-		if white[i].BaseLine != 0 {
-			wVal = white[i].Value / white[i].BaseLine
-		}
-		if black[i].BaseLine != 0 {
-			bVal = black[i].Value / black[i].BaseLine
-		}
-		if wVal <= bVal {
+	wByName := map[string]Metric{}
+	for _, m := range white {
+		wByName[m.Name] = m
+	}
+	for _, b := range black {
+		w, ok := wByName[b.Name]
+		if !ok || scoreMetric(w) <= scoreMetric(b) {
 			return false
 		}
 	}
@@ -130,35 +142,45 @@ type CompareResult struct {
 }
 
 // Compare 对双方进行对比评估。
+// 按指标身份（Name）对齐双方；byWhat 列出评估结果不同的指标。
 func Compare(white, black []Metric) (CompareResult, error) {
 	if len(white) != len(black) || len(white) == 0 {
 		return CompareResult{}, ErrLengthMismatch
 	}
-	wScore, err := OverallScore(white)
-	if err != nil {
-		return CompareResult{}, err
+	wByName := map[string]Metric{}
+	bByName := map[string]Metric{}
+	for _, m := range white {
+		wByName[m.Name] = m
 	}
-	bScore, err := OverallScore(black)
-	if err != nil {
-		return CompareResult{}, err
+	for _, m := range black {
+		bByName[m.Name] = m
 	}
 	var byWhat []string
-	for i := range white {
-		var wVal, bVal float64
-		if white[i].BaseLine != 0 {
-			wVal = white[i].Value / white[i].BaseLine
+	var wScore, bScore float64
+	seen := map[string]bool{}
+	for _, m := range white {
+		seen[m.Name] = true
+		w := scoreMetric(m)
+		b := scoreMetric(bByName[m.Name])
+		if math.Abs(w-b) > 1e-9 {
+			byWhat = append(byWhat, m.Name)
 		}
-		if black[i].BaseLine != 0 {
-			bVal = black[i].Value / black[i].BaseLine
+		wScore += w
+		bScore += b
+	}
+	for _, m := range black {
+		if !seen[m.Name] {
+			byWhat = append(byWhat, m.Name)
+			bScore += scoreMetric(m)
 		}
-		if math.Abs(wVal-bVal) > 1e-9 {
-			byWhat = append(byWhat, white[i].Name)
-		}
+	}
+	if byWhat == nil {
+		byWhat = []string{}
 	}
 	return CompareResult{White: wScore, Black: bScore, ByWhat: byWhat}, nil
 }
 
-// Decision 返回客观评估结果：整体得分、最优方案与排序。
+// Decision 返回客观评估结果：整体得分、最优度量与排序。
 // 固定阈值（如 0.7 可战）依赖领域偏好，不在算法层硬编码；
 // 需要分类的用户可自己按阈值判断，或使用 OptionalThresholds。
 func Decision(metrics []Metric) (float64, string, []string, error) {

@@ -154,23 +154,55 @@ func TestConflictsCommand(t *testing.T) {
 }
 
 func TestAdaptCommand(t *testing.T) {
-	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["B"],"constraints_changed":["latency"],"observations":{"latency":"high"}}`)
+	// 约束观测值 ok，当前计划可行 → continue。
+	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["B","C"],"constraints_changed":["latency"],"observations":{"latency":"ok"}}`)
 	if code != 0 {
 		t.Fatalf("adapt exit %d: %s", code, output)
 	}
-	if !strings.Contains(output, `"action":"switch"`) {
+	if !strings.Contains(output, `"action":"continue"`) {
 		t.Fatalf("unexpected output: %s", output)
 	}
 }
 
 func TestAdaptNoFirstItemBias(t *testing.T) {
-	// 不以输入顺序取首项，按字典序选择候选。
-	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["C","B"],"constraints_changed":["latency"],"observations":{"latency":"high"}}`)
+	// 当前计划不可行（约束被违反），多个备选可行且缺少评价依据 → 候选集。
+	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["C","B"],"constraints_changed":["latency"],"observations":{"latency":-1}}`)
 	if code != 0 {
 		t.Fatalf("adapt exit %d: %s", code, output)
 	}
-	if !strings.Contains(output, `"plan":"B"`) {
-		t.Fatalf("want plan B (sorted), got: %s", output)
+	if !strings.Contains(output, `"action":"candidates"`) {
+		t.Fatalf("want action candidates, got: %s", output)
+	}
+	if !strings.Contains(output, `"plans":["B","C"]`) {
+		t.Fatalf("want plans B,C (sorted display), got: %s", output)
+	}
+	if !strings.Contains(output, `"missing_criteria"`) {
+		t.Fatalf("want missing_criteria, got: %s", output)
+	}
+}
+
+func TestAdaptUnknownConstraints(t *testing.T) {
+	// 约束观测值 unknown → 先核对状态，不重试也不切换。
+	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["B"],"constraints_changed":["latency"],"observations":{"latency":"unknown"}}`)
+	if code != 0 {
+		t.Fatalf("adapt exit %d: %s", code, output)
+	}
+	if !strings.Contains(output, `"action":"check"`) {
+		t.Fatalf("want action check, got: %s", output)
+	}
+	if !strings.Contains(output, `"unknowns":["latency"]`) {
+		t.Fatalf("want unknowns latency, got: %s", output)
+	}
+}
+
+func TestAdaptNoFeasible(t *testing.T) {
+	// 当前计划不可行且无备选 → 明确报告停止。
+	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":[],"constraints_changed":["latency"],"observations":{"latency":-1}}`)
+	if code != 0 {
+		t.Fatalf("adapt exit %d: %s", code, output)
+	}
+	if !strings.Contains(output, `"action":"stop"`) {
+		t.Fatalf("want action stop, got: %s", output)
 	}
 }
 
@@ -201,6 +233,32 @@ func TestRecoverCommand(t *testing.T) {
 	}
 	if !strings.Contains(output, `"action":"switch"`) {
 		t.Fatalf("unexpected output: %s", output)
+	}
+}
+
+func TestRecoverCommandTransientRetry(t *testing.T) {
+	// transient + 预算未耗尽 → retry，退避饱和在时间范围内（无 int 溢出）。
+	// Backoff(5)=32ms；大 attempts 也不溢出。
+	output, code := testCLI(t, []string{"recover"}, `{"failure_kind":"transient","attempts":5,"budget":10,"is_idempotent":true}`)
+	if code != 0 {
+		t.Fatalf("recover exit %d: %s", code, output)
+	}
+	if !strings.Contains(output, `"action":"retry"`) {
+		t.Fatalf("want action retry, got: %s", output)
+	}
+	if !strings.Contains(output, `"wait_ms":32`) {
+		t.Fatalf("want wait_ms 32, got: %s", output)
+	}
+}
+
+func TestRecoverCommandUnknownNonIdempotent(t *testing.T) {
+	// unknown + 非幂等 → check（核对状态优先）。
+	output, code := testCLI(t, []string{"recover"}, `{"failure_kind":"unknown","attempts":0,"budget":3,"is_idempotent":false}`)
+	if code != 0 {
+		t.Fatalf("recover exit %d: %s", code, output)
+	}
+	if !strings.Contains(output, `"action":"check"`) {
+		t.Fatalf("want action check, got: %s", output)
 	}
 }
 

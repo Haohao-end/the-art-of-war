@@ -20,13 +20,6 @@ const (
 	Unknown FailureKind = "unknown"
 )
 
-// RecoveryOption 是恢复方案。
-type RecoveryOption struct {
-	Kind        FailureKind
-	Action      string
-	Description string
-}
-
 // RecoverResult 是恢复决策结果。
 type RecoverResult struct {
 	Action   string
@@ -36,7 +29,25 @@ type RecoverResult struct {
 	Reason   string
 }
 
+// Backoff 计算重试退避时间。按尝试次数指数增长，饱和避免 time.Duration 溢出，
+// 上限 128ms，不设固定业务阈值。
+func Backoff(attempts int) time.Duration {
+	if attempts < 0 {
+		attempts = 0
+	}
+	d := time.Millisecond
+	for i := 0; i < attempts; i++ {
+		// 饱和：超过 128ms 后不再增长（2^7 ms = 128ms）。
+		if d >= 128*time.Millisecond {
+			return d
+		}
+		d *= 2
+	}
+	return d
+}
+
 // Recover 根据失败类型、重试次数和预算选择恢复策略。
+// 与 CLI 共享同一套判断逻辑：明确失败 / 结果未知 / 重试预算耗尽 / 可安全重复 / 不可安全重复。
 func Recover(kind FailureKind, attempts int, budget int) (*RecoverResult, error) {
 	if budget < 0 {
 		return nil, ErrNegativeBudget
@@ -85,13 +96,3 @@ var ErrNegativeAttempts = errors.New("strategy: negative attempts")
 
 // ErrUnknownFailureKind 未知失败类型。
 var ErrUnknownFailureKind = errors.New("strategy: unknown failure kind")
-
-// IsRetryable 判断是否可重试。
-func IsRetryable(kind FailureKind) bool {
-	return kind == Transient
-}
-
-// RecoveryPlan 生成恢复计划。
-func RecoveryPlan(kind FailureKind, attempts int, budget int) (*RecoverResult, error) {
-	return Recover(kind, attempts, budget)
-}
