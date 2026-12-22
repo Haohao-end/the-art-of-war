@@ -66,28 +66,6 @@ description: Apply Sun Tzu's strategic principles to decision-making, planning, 
 | `impact` | 火攻篇 | 分析行动产生的直接与间接影响 |
 | `investigate` | 用间篇 | 识别信息缺口、证据冲突和待核实事项 |
 
-## 源码
-
-源码在 `internal/strategy/`，对应十三个 Go 函数库：
-
-```
-internal/strategy/
-├── assess.go      # 始计篇
-├── budget.go      # 作战篇
-├── reuse.go       # 谋攻篇
-├── guard.go       # 军形篇
-├── schedule.go    # 兵势篇
-├── prioritize.go  # 虚实篇
-├── conflicts.go   # 军争篇
-├── adapt.go       # 九变篇
-├── observe.go     # 行军篇
-├── topology.go    # 地形篇
-├── recover.go     # 九地篇
-├── impact.go      # 火攻篇
-├── investigate.go # 用间篇
-└── errors.go      # 共享错误定义
-```
-
 ## CLI 用法
 
 CLI 是 `internal/strategy` 的可执行封装，接收 stdin JSON，输出 stdout JSON。
@@ -137,20 +115,6 @@ art-of-war help assess
 
 输出是 JSON，不是文本。解析字段，不要复制文本。
 失败时输出 `{"error": ...}`，退出码非零。
-
-```json
-{
-  "overall": 0.75,
-  "ranking": ["方案A", "方案B"],
-  "scores": {
-    "方案A": {
-      "overall": 0.75,
-      "worst_metric": "成本"
-    }
-  },
-  "decision": "可战"
-}
-```
 
 ### 处理未知信息
 
@@ -237,33 +201,13 @@ art-of-war help assess
 ```json
 {
   "tasks": [
-    {"id": "会议A", "reads": ["会议室1"], "writes": []},
-    {"id": "会议B", "reads": ["会议室1"], "writes": []}
+    {"id": "会议A", "reads": [], "writes": ["会议室1"]},
+    {"id": "会议B", "reads": [], "writes": ["会议室1"]}
   ]
 }
 ```
 
 调用 `conflicts` 发现资源竞争。
-
-## 测试
-
-```bash
-go build ./...
-go vet ./...
-gofmt -l .
-go test ./...
-go test -race ./...
-go test -shuffle=on -count=5 ./...
-```
-
-## 相关项目
-
-- 论语：`the-analects`
-- 道德经：`tao-te-ching`
-- 孟子：`mencius`
-- 庄子：`zhuangzi`
-
-这些项目各自独立发展，不共享代码框架。
 
 ## License
 

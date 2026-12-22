@@ -1,7 +1,6 @@
 package strategy
 
 import (
-	"math"
 	"sort"
 )
 
@@ -142,36 +141,33 @@ type CompareResult struct {
 }
 
 // Compare 对双方进行对比评估。
-// 按指标身份（Name）对齐双方；byWhat 列出评估结果不同的指标。
+// 先按 Normalize 加权并归一化，再按指标身份（Name）对齐；
+// byWhat 列出双方归一化得分不同的共享指标。
 func Compare(white, black []Metric) (CompareResult, error) {
 	if len(white) != len(black) || len(white) == 0 {
 		return CompareResult{}, ErrLengthMismatch
 	}
-	wByName := map[string]Metric{}
-	bByName := map[string]Metric{}
-	for _, m := range white {
-		wByName[m.Name] = m
+	wNorm, err := Normalize(white)
+	if err != nil {
+		return CompareResult{}, err
 	}
-	for _, m := range black {
+	bNorm, err := Normalize(black)
+	if err != nil {
+		return CompareResult{}, err
+	}
+	bByName := map[string]Metric{}
+	for _, m := range bNorm {
 		bByName[m.Name] = m
 	}
-	var byWhat []string
 	var wScore, bScore float64
-	seen := map[string]bool{}
-	for _, m := range white {
-		seen[m.Name] = true
-		w := scoreMetric(m)
-		b := scoreMetric(bByName[m.Name])
-		if math.Abs(w-b) > 1e-9 {
-			byWhat = append(byWhat, m.Name)
-		}
-		wScore += w
-		bScore += b
-	}
-	for _, m := range black {
-		if !seen[m.Name] {
-			byWhat = append(byWhat, m.Name)
-			bScore += scoreMetric(m)
+	var byWhat []string
+	for _, m := range wNorm {
+		if bm, ok := bByName[m.Name]; ok {
+			if bm.Value != m.Value {
+				byWhat = append(byWhat, m.Name)
+			}
+			wScore += m.Value
+			bScore += bm.Value
 		}
 	}
 	if byWhat == nil {

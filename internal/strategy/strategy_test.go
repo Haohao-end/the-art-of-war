@@ -227,12 +227,12 @@ func TestAdaptUnknownConstraints(t *testing.T) {
 
 func TestAdaptCandidatesSet(t *testing.T) {
 	// 当前不可行 + 多个可行备选 + 缺评价依据 → 候选集。
-	// 注意：观察值必须违反约束（如 latency = -1），而非 "ok"。
+	// 注意：观察值必须是显式约束状态（violated），而不是任意数值。
 	res, err := Adapt(AdaptRequest{
 		CurrentPlan:        "A",
 		Alternatives:       []string{"C", "B"},
 		ConstraintsChanged: []string{"latency"},
-		Observations:       map[string]interface{}{"latency": -1.0},
+		Observations:       map[string]interface{}{"latency": "violated"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -249,30 +249,66 @@ func TestAdaptCandidatesSet(t *testing.T) {
 }
 
 func TestAdaptSwitchSingle(t *testing.T) {
-	// 当前不可行 + 恰好一个可行备选 → switch。
-	// 注意：观察值必须违反约束。
+	// 当前不可行且恰一个备选：缺少评价依据，不能默认视为可行，返回候选集。
 	res, err := Adapt(AdaptRequest{
 		CurrentPlan:        "A",
 		Alternatives:       []string{"B"},
 		ConstraintsChanged: []string{"latency"},
-		Observations:       map[string]interface{}{"latency": -1.0},
+		Observations:       map[string]interface{}{"latency": "violated"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Action != "switch" || res.Plan != "B" {
-		t.Fatalf("want switch B, got %+v", res)
+	if res.Action != "candidates" || len(res.Plans) != 1 || res.Plans[0] != "B" {
+		t.Fatalf("want candidates [B], got %+v", res)
+	}
+	if len(res.MissingCriterias) == 0 {
+		t.Fatal("want missing_criteria for the single alternative")
+	}
+}
+
+func TestAdaptNoFirstItemBias(t *testing.T) {
+	// 当前不可行、多个备选且无评价依据 → 候选集按字典序展示，不偏袒第一个。
+	res, err := Adapt(AdaptRequest{
+		CurrentPlan:        "A",
+		Alternatives:       []string{"B", "A"},
+		ConstraintsChanged: []string{"latency"},
+		Observations:       map[string]interface{}{"latency": "violated"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Action != "candidates" {
+		t.Fatalf("want candidates, got %+v", res)
+	}
+	if len(res.Plans) != 2 || res.Plans[0] != "A" || res.Plans[1] != "B" {
+		t.Fatalf("want plans [A B], got %v", res.Plans)
+	}
+}
+
+func TestAdaptObsTypeSatisfaction(t *testing.T) {
+	// "ok" 是显式满足，不能误判为违反。
+	res, err := Adapt(AdaptRequest{
+		CurrentPlan:        "A",
+		Alternatives:       []string{"B"},
+		ConstraintsChanged: []string{"latency"},
+		Observations:       map[string]interface{}{"latency": "ok"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Action != "continue" || res.Plan != "A" {
+		t.Fatalf("want continue A for explicit ok, got %+v", res)
 	}
 }
 
 func TestAdaptNoFeasible(t *testing.T) {
 	// 当前不可行且无备选 → stop。
-	// 注意：观察值必须违反约束。
 	res, err := Adapt(AdaptRequest{
 		CurrentPlan:        "A",
 		Alternatives:       []string{},
 		ConstraintsChanged: []string{"latency"},
-		Observations:       map[string]interface{}{"latency": -1.0},
+		Observations:       map[string]interface{}{"latency": "violated"},
 	})
 	if err != nil {
 		t.Fatal(err)

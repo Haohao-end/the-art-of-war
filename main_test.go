@@ -164,9 +164,23 @@ func TestAdaptCommand(t *testing.T) {
 	}
 }
 
+func TestAdaptSwitchSingle(t *testing.T) {
+	// 只有一个备选时，缺少评价依据不应直接建议切换。
+	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["B"],"constraints_changed":["latency"],"observations":{"latency":"violated"}}`)
+	if code != 0 {
+		t.Fatalf("adapt exit %d: %s", code, output)
+	}
+	if !strings.Contains(output, `"action":"candidates"`) || !strings.Contains(output, `"B"`) {
+		t.Fatalf("want action candidates with plan B, got: %s", output)
+	}
+	if !strings.Contains(output, `"missing_criteria"`) {
+		t.Fatalf("want missing_criteria, got: %s", output)
+	}
+}
+
 func TestAdaptNoFirstItemBias(t *testing.T) {
-	// 当前计划不可行（约束被违反），多个备选可行且缺少评价依据 → 候选集。
-	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["C","B"],"constraints_changed":["latency"],"observations":{"latency":-1}}`)
+	// 当前不可行（violated）且多个备选时返回待评估候选，不偏袒第一个。
+	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["C","B"],"constraints_changed":["latency"],"observations":{"latency":"violated"}}`)
 	if code != 0 {
 		t.Fatalf("adapt exit %d: %s", code, output)
 	}
@@ -181,6 +195,17 @@ func TestAdaptNoFirstItemBias(t *testing.T) {
 	}
 }
 
+func TestAdaptNoFeasible(t *testing.T) {
+	// 当前不可行且无备选 → stop。
+	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":[],"constraints_changed":["latency"],"observations":{"latency":"violated"}}`)
+	if code != 0 {
+		t.Fatalf("adapt exit %d: %s", code, output)
+	}
+	if !strings.Contains(output, `"action":"stop"`) {
+		t.Fatalf("want action stop, got: %s", output)
+	}
+}
+
 func TestAdaptUnknownConstraints(t *testing.T) {
 	// 约束观测值 unknown → 先核对状态，不重试也不切换。
 	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["B"],"constraints_changed":["latency"],"observations":{"latency":"unknown"}}`)
@@ -192,17 +217,6 @@ func TestAdaptUnknownConstraints(t *testing.T) {
 	}
 	if !strings.Contains(output, `"unknowns":["latency"]`) {
 		t.Fatalf("want unknowns latency, got: %s", output)
-	}
-}
-
-func TestAdaptNoFeasible(t *testing.T) {
-	// 当前计划不可行且无备选 → 明确报告停止。
-	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":[],"constraints_changed":["latency"],"observations":{"latency":-1}}`)
-	if code != 0 {
-		t.Fatalf("adapt exit %d: %s", code, output)
-	}
-	if !strings.Contains(output, `"action":"stop"`) {
-		t.Fatalf("want action stop, got: %s", output)
 	}
 }
 
