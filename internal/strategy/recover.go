@@ -52,11 +52,12 @@ func Recover(kind FailureKind, attempts int, budget int) (*RecoverResult, error)
 			Reason: "permanent failure, no retry",
 		}, nil
 	case Transient:
-		if attempts >= maxRetries {
+		// 仅当尝试次数耗尽（attempts >= budget）时停止；预算未耗尽时重试。
+		if attempts >= budget {
 			return &RecoverResult{
 				Action: "stop",
 				Stop:   true,
-				Reason: "max retries exhausted",
+				Reason: "max retries exhausted by budget",
 			}, nil
 		}
 		return &RecoverResult{
@@ -75,9 +76,6 @@ func Recover(kind FailureKind, attempts int, budget int) (*RecoverResult, error)
 		return nil, ErrUnknownFailureKind
 	}
 }
-
-// maxRetries 是最大重试次数。
-const maxRetries = 3
 
 // ErrNegativeBudget 预算为负数。
 var ErrNegativeBudget = errors.New("strategy: negative budget")
