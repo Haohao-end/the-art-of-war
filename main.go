@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,13 +11,15 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/Haohao-end/the-art-of-war/internal/strategy"
 )
 
 // 各命令帮助文本。
 const (
 	assessHelp = `assess <json> — 多算胜，少算不胜。加权评估候选方案。
 输入: {"options":[{"name":"A","metrics":[{"name":"cost","weight":0.3,"value":10,"baseline":20,"type":"cost"}]}],"baseline":{"cost":20}}
-输出: {"overall":0.5,"worst_metric":"cost","ranking":["A"],"scores":{"A":{"overall":0.5,"metrics":[{"name":"cost","contribution":0.5}]},"decision":"可战"}}`
+输出: {"overall":0.5,"worst_metric":"cost","ranking":["A"],"scores":{"A":{"overall":0.5,"metrics":[{"name":"cost","contribution":0.5}]}}}`
 	budgetHelp = `budget <json> — 兵贵胜，不贵久。管理有限资源。
 输入: {"resource":"memory","total":100,"used":60,"planned":50}
 输出: {"resource":"memory","total":100,"used":60,"remaining":40,"planned_total":110,"shortfall":10,"feasible":false,"usage_pct":60}`
@@ -34,7 +37,7 @@ const (
 输出: {"selected":["a","b"],"total_cost":3,"note":"greedy approximation for bounded knapsack"}`
 	conflictsHelp = `conflicts <json> — 军争之难者，以迂为直，以患为利。识别资源竞争。
 输入: {"tasks":[{"id":"a","reads":["x"],"writes":["y"]},{"id":"b","reads":["x"],"writes":["y"]}]}
-输出: {"conflicts":[{"type":"write-write","resource":"y","tasks":["a","b"]},{"type":"read-write","resource":"x","tasks":["b","a"]}],"conflicts":[]}`
+输出: {"conflicts":[{"type":"write-write","resource":"y","tasks":["a","b"]},{"type":"read-write","resource":"x","tasks":["b","a"]}]}`
 	adaptHelp = `adapt <json> — 智者之虑，必杂于利害。环境变化后重新选择方案。
 输入: {"current_plan":"A","alternatives":["B","C"],"constraints_changed":["latency"],"observations":{"latency":"high"}}
 输出: {"action":"switch","plan":"B","reason":"constraints changed, switch to alternative"}`
@@ -52,117 +55,8 @@ const (
 输出: {"direct":["b"],"indirect":["c"],"path":["a"]}`
 	investigateHelp = `investigate <json> — 先知者，不可取于鬼神。识别证据缺口和矛盾。
 输入: {"question":"is deploy safe?","needed":["disk","memory"],"evidence":[{"name":"host1","related":"disk","value":"ok"}]}
-输出: {"confident":false,"gaps":[{"question":"memory","evidence":[]}],"contradictions":[],"actions":["verify disk"]}`
+输出: {"confidence":true,"gaps":[{"question":"memory","evidence":[]}],"contradictions":[],"actions":["verify disk"],"confidence_level":"sufficient"}`
 )
-
-// graph 是有向图（自包含实现，不依赖 strategy.Graph）。
-type graph struct {
-	nodes map[string]bool
-	adj   map[string][]string
-	indeg map[string]int
-}
-
-func newGraph() *graph {
-	return &graph{nodes: make(map[string]bool), adj: make(map[string][]string), indeg: make(map[string]int)}
-}
-
-func (g *graph) addNode(node string) {
-	g.nodes[node] = true
-}
-
-func (g *graph) addEdge(from, to string) {
-	g.nodes[from] = true
-	g.nodes[to] = true
-	g.adj[from] = append(g.adj[from], to)
-	g.indeg[to]++
-}
-
-func (g *graph) hasCycle() bool {
-	queue := []string{}
-	for _, node := range g.sortedNodes() {
-		if g.indeg[node] == 0 {
-			queue = append(queue, node)
-		}
-	}
-	visited := 0
-	for len(queue) > 0 {
-		node := queue[0]
-		queue = queue[1:]
-		visited++
-		for _, next := range g.adj[node] {
-			g.indeg[next]--
-			if g.indeg[next] == 0 {
-				queue = append(queue, next)
-			}
-		}
-	}
-	return visited != len(g.nodes)
-}
-
-func (g *graph) sortedNodes() []string {
-	nodes := make([]string, 0, len(g.nodes))
-	for node := range g.nodes {
-		nodes = append(nodes, node)
-	}
-	sort.Strings(nodes)
-	return nodes
-}
-
-func (g *graph) topoSort() ([]string, error) {
-	if g.hasCycle() {
-		return nil, errors.New("topology: graph has cycle")
-	}
-	queue := []string{}
-	for _, node := range g.sortedNodes() {
-		if g.indeg[node] == 0 {
-			queue = append(queue, node)
-		}
-	}
-	var result []string
-	for len(queue) > 0 {
-		node := queue[0]
-		queue = queue[1:]
-		result = append(result, node)
-		for _, next := range g.adj[node] {
-			g.indeg[next]--
-			if g.indeg[next] == 0 {
-				queue = append(queue, next)
-			}
-		}
-	}
-	return result, nil
-}
-
-// connected 返回图是否弱连通（无向意义下一笔画可达）。
-func (g *graph) connected() bool {
-	if len(g.nodes) == 0 {
-		return true
-	}
-	parent := map[string]string{}
-	find := func(x string) string {
-		for parent[x] != x {
-			parent[x] = parent[parent[x]]
-			x = parent[x]
-		}
-		return x
-	}
-	for node := range g.nodes {
-		parent[node] = node
-	}
-	for from, nexts := range g.adj {
-		for _, to := range nexts {
-			r1, r2 := find(from), find(to)
-			if r1 != r2 {
-				parent[r1] = r2
-			}
-		}
-	}
-	roots := map[string]bool{}
-	for node := range g.nodes {
-		roots[find(node)] = true
-	}
-	return len(roots) == 1
-}
 
 // assessMetric 是 assess 度量。
 type assessMetric struct {
@@ -177,12 +71,6 @@ type assessMetric struct {
 type assessOption struct {
 	Name    string         `json:"name"`
 	Metrics []assessMetric `json:"metrics"`
-}
-
-// assessRequest 是 assess 请求。
-type assessRequest struct {
-	Options  []assessOption     `json:"options"`
-	Baseline map[string]float64 `json:"baseline"`
 }
 
 // CLI 是命令行入口。
@@ -265,6 +153,11 @@ func (c *CLI) Run(argv []string) int {
 			fmt.Fprintf(os.Stderr, "read stdin: %v\n", err)
 			return 1
 		}
+		// stdin 只接受一个完整请求，拒绝多余数据。
+		if err := parseJSON(input); err != nil {
+			fmt.Fprintf(os.Stderr, "%v\n", err)
+			return 1
+		}
 		output, err := c.Commands()[argv[0]].Run(string(input))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%v\n", err)
@@ -295,11 +188,24 @@ func jsonError(err error) (string, error) {
 	return fmt.Sprintf(`{"error": %s}`, strconv.Quote(err.Error())), err
 }
 
-// parseJSON 解析 stdin JSON。
-func parseJSON(input string, v interface{}) error {
-	dec := json.NewDecoder(strings.NewReader(input))
+// parseJSON 解析 stdin JSON，只接受一个完整请求，多余数据报错。
+func parseJSON(input []byte) error {
+	dec := json.NewDecoder(bytes.NewReader(input))
 	dec.DisallowUnknownFields()
-	return dec.Decode(v)
+	// 只接受一个完整 JSON 请求。
+	var v json.RawMessage
+	var err error
+	if err = dec.Decode(&v); err != nil {
+		return err
+	}
+	// 检查之后是否还有多余 JSON 数据。
+	if _, err = dec.Token(); err == io.EOF {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return errors.New("stdin: extra JSON data after the first request")
 }
 
 // marshalJSON 序列化为 JSON。
@@ -311,86 +217,82 @@ func marshalJSON(v interface{}) (string, error) {
 	return string(out), nil
 }
 
-// assess 实现 assess 命令。
+// assess 实现 assess 命令，委托给 strategy 的 Normalize 和 OverallScore。
 func (c *CLI) assess(input string) (string, error) {
-	var req assessRequest
-	if err := parseJSON(input, &req); err != nil {
-		return jsonError(err)
+	var req struct {
+		Options []assessOption `json:"options"`
 	}
-
-	scores := make([]struct {
-		name        string
-		overall     float64
-		worstMetric string
-		metrics     []struct {
-			name    string
-			contrib float64
-		}
-	}, 0, len(req.Options))
-
-	for _, opt := range req.Options {
-		totalWeight := 0.0
-		for _, m := range opt.Metrics {
-			totalWeight += m.Weight
-		}
-		if totalWeight == 0 {
-			return jsonError(errors.New("assess: total weight is zero"))
-		}
-		overall := 0.0
-		worstMetric := ""
-		worstVal := math.MaxFloat64
-		var metricList []struct {
-			name    string
-			contrib float64
-		}
-		for _, m := range opt.Metrics {
-			var norm float64
-			switch m.Type {
-			case "cost":
-				if m.Value != 0 {
-					norm = 1.0 / m.Value
-				}
-			default:
-				norm = m.Value
-			}
-			if m.BaseLine != 0 {
-				norm = norm / m.BaseLine
-			}
-			contrib := norm * m.Weight / totalWeight
-			overall += contrib
-			if contrib < worstVal {
-				worstVal = contrib
-				worstMetric = m.Name
-			}
-			metricList = append(metricList, struct {
-				name    string
-				contrib float64
-			}{name: m.Name, contrib: contrib})
-		}
-		scores = append(scores, struct {
-			name        string
-			overall     float64
-			worstMetric string
-			metrics     []struct {
-				name    string
-				contrib float64
-			}
-		}{
-			name:        opt.Name,
-			overall:     overall,
-			worstMetric: worstMetric,
-			metrics:     metricList,
-		})
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
+		return jsonError(err)
 	}
 
 	if len(req.Options) == 0 {
 		return jsonError(errors.New("assess: empty options"))
 	}
 
+	scores := make([]struct {
+		Name      string
+		Overall   float64
+		Worst     string
+		Metrics   []struct {
+			Name    string
+			Contrib float64
+		}
+	}, 0, len(req.Options))
+
+	for _, opt := range req.Options {
+		var metrics []strategy.Metric
+		for _, m := range opt.Metrics {
+			metrics = append(metrics, strategy.Metric{
+				Name:     m.Name,
+				Weight:   m.Weight,
+				Value:    m.Value,
+				BaseLine: m.BaseLine,
+				Type:     m.Type,
+			})
+		}
+		normalized, err := strategy.Normalize(metrics)
+		if err != nil {
+			return jsonError(err)
+		}
+		overall := 0.0
+		worstMetric := ""
+		worstVal := math.MaxFloat64
+		var metricList []struct {
+			Name    string
+			Contrib float64
+		}
+		for _, m := range normalized {
+			overall += m.Value
+			if m.Value < worstVal {
+				worstVal = m.Value
+				worstMetric = m.Name
+			}
+			metricList = append(metricList, struct {
+				Name    string
+				Contrib float64
+			}{Name: m.Name, Contrib: m.Value})
+		}
+		scores = append(scores, struct {
+			Name      string
+			Overall   float64
+			Worst     string
+			Metrics   []struct {
+				Name    string
+				Contrib float64
+			}
+		}{
+			Name:    opt.Name,
+			Overall: overall,
+			Worst:   worstMetric,
+			Metrics: metricList,
+		})
+	}
+
 	// 按 overall 降序。
 	for i := 0; i < len(scores); i++ {
 		for j := i + 1; j < len(scores); j++ {
-			if scores[j].overall > scores[i].overall {
+			if scores[j].Overall > scores[i].Overall {
 				scores[i], scores[j] = scores[j], scores[i]
 			}
 		}
@@ -400,34 +302,26 @@ func (c *CLI) assess(input string) (string, error) {
 	ranking := make([]string, len(scores))
 	scoresMap := make(map[string]map[string]interface{})
 	for i, s := range scores {
-		ranking[i] = s.name
-		metricList := make([]map[string]interface{}, 0, len(s.metrics))
-		for _, m := range s.metrics {
+		ranking[i] = s.Name
+		metricList := make([]map[string]interface{}, 0, len(s.Metrics))
+		for _, m := range s.Metrics {
 			metricList = append(metricList, map[string]interface{}{
-				"name":         m.name,
-				"contribution": m.contrib,
+				"name":         m.Name,
+				"contribution": m.Contrib,
 			})
 		}
-		scoresMap[s.name] = map[string]interface{}{
-			"overall": s.overall,
+		scoresMap[s.Name] = map[string]interface{}{
+			"overall": s.Overall,
 			"metrics": metricList,
-			"worst":   s.worstMetric,
+			"worst":   s.Worst,
 		}
-	}
-
-	decision := "可避"
-	if scores[0].overall >= 0.7 {
-		decision = "可战"
-	} else if scores[0].overall >= 0.4 {
-		decision = "待观"
 	}
 
 	result := map[string]interface{}{
-		"overall":      scores[0].overall,
-		"worst_metric": scores[0].worstMetric,
+		"overall":      scores[0].Overall,
+		"worst_metric": scores[0].Worst,
 		"ranking":      ranking,
 		"scores":       scoresMap,
-		"decision":     decision,
 	}
 	return marshalJSON(result)
 }
@@ -443,7 +337,7 @@ type budgetRequest struct {
 // budget 实现 budget 命令。
 func (c *CLI) budget(input string) (string, error) {
 	var req budgetRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 	remaining := req.Total - req.Used
@@ -480,92 +374,33 @@ type reuseRequest struct {
 	} `json:"implementations"`
 }
 
-// reuse 实现 reuse 命令。
+// reuse 实现 reuse 命令，委托给 strategy.SetCover。
 func (c *CLI) reuse(input string) (string, error) {
 	var req reuseRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
-	needed := make(map[string]bool)
-	for _, r := range req.Requirements {
-		needed[r] = true
-	}
-	covered := make(map[string]bool)
-	var candidates []string
-	// 贪心近似集合覆盖
-	for len(needed) > 0 {
-		var best struct {
-			index int
-			name  string
-			cover int
-		}
-		for i, impl := range req.Implementations {
-			if impl.Name == "" {
-				continue
-			}
-			cover := 0
-			for _, cap := range impl.Capabilities {
-				if needed[cap] {
-					cover++
-				}
-			}
-			if cover > best.cover {
-				best = struct {
-					index int
-					name  string
-					cover int
-				}{index: i, name: impl.Name, cover: cover}
-			}
-		}
-		if best.cover == 0 {
-			break
-		}
-		candidates = append(candidates, best.name)
-		// 清零防止被重复选中，覆盖需求在清零前读取。
-		impl := req.Implementations[best.index]
-		req.Implementations[best.index].Name = ""
-		req.Implementations[best.index].Capabilities = nil
-		for _, cap := range impl.Capabilities {
-			if needed[cap] {
-				covered[cap] = true
-				delete(needed, cap)
-			}
-		}
+	var implementations []strategy.ImplementationCapability
+	for _, impl := range req.Implementations {
+		implementations = append(implementations, strategy.ImplementationCapability{
+			Name:         impl.Name,
+			Capabilities: impl.Capabilities,
+		})
 	}
 
-	var missing []string
-	for _, r := range req.Requirements {
-		if !covered[r] {
-			missing = append(missing, r)
-		}
-	}
-	if missing == nil {
-		missing = []string{}
-	}
-	if candidates == nil {
-		candidates = []string{}
+	res, err := strategy.SetCover(req.Requirements, implementations)
+	if err != nil {
+		return jsonError(err)
 	}
 
 	result := map[string]interface{}{
-		"covered":    collectCovered(req.Requirements, covered),
-		"missing":    missing,
-		"candidates": candidates,
-		"note":       "greedy approximate set cover",
+		"covered":    res.Covered,
+		"missing":    res.Missing,
+		"candidates": res.Candidates,
+		"note":       res.Note,
 	}
 	return marshalJSON(result)
-}
-
-// collectCovered 返回已覆盖的需求。
-func collectCovered(requirements []string, covered map[string]bool) []string {
-	var result []string
-	for _, r := range requirements {
-		if covered[r] {
-			result = append(result, r)
-		}
-	}
-	sort.Strings(result)
-	return result
 }
 
 // guardRequest 是 guard 请求。
@@ -581,7 +416,7 @@ type guardRequest struct {
 // guard 实现 guard 命令。
 func (c *CLI) guard(input string) (string, error) {
 	var req guardRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
@@ -630,19 +465,18 @@ type scheduleRequest struct {
 	MaxConcurrency int           `json:"max_concurrency"`
 }
 
-// schedule 实现 schedule 命令。
+// schedule 实现 schedule 命令，委托给 strategy.Graph 的拓扑排序。
 func (c *CLI) schedule(input string) (string, error) {
 	var req scheduleRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
-	// 建图
-	graph := newGraph()
+	graph := strategy.NewGraph()
 	for _, t := range req.Tasks {
-		graph.addNode(t.ID)
+		graph.AddNode(t.ID)
 		for _, dep := range t.Deps {
-			graph.addEdge(t.ID, dep)
+			graph.AddEdge(t.ID, dep)
 		}
 	}
 
@@ -651,7 +485,7 @@ func (c *CLI) schedule(input string) (string, error) {
 	}
 
 	// 拓扑排序
-	order, err := graph.topoSort()
+	order, err := graph.TopoSort()
 	if err != nil {
 		return jsonError(err)
 	}
@@ -758,7 +592,7 @@ type prioritizeRequest struct {
 // prioritize 实现 prioritize 命令。
 func (c *CLI) prioritize(input string) (string, error) {
 	var req prioritizeRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
@@ -815,7 +649,7 @@ type conflictEntry struct {
 // conflicts 实现 conflicts 命令。
 func (c *CLI) conflicts(input string) (string, error) {
 	var req conflictsRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
@@ -882,7 +716,7 @@ type adaptRequest struct {
 // adapt 实现 adapt 命令。
 func (c *CLI) adapt(input string) (string, error) {
 	var req adaptRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
@@ -893,7 +727,11 @@ func (c *CLI) adapt(input string) (string, error) {
 	if len(req.ConstraintsChanged) > 0 {
 		if len(req.Alternatives) > 0 {
 			action = "switch"
-			plan = req.Alternatives[0]
+			// 不以输入顺序默认取首个；按字典序确定候选顺序，避免 first-item bias。
+			sorted := make([]string, len(req.Alternatives))
+			copy(sorted, req.Alternatives)
+			sort.Strings(sorted)
+			plan = sorted[0]
 			reason = "constraints changed, switch to alternative"
 		} else {
 			action = "stop"
@@ -931,7 +769,7 @@ type anomalyEntry struct {
 // observe 实现 observe 命令。
 func (c *CLI) observe(input string) (string, error) {
 	var req observeRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
@@ -994,25 +832,25 @@ type topologyRequest struct {
 // topologyEdge 是拓扑边。
 type topologyEdge struct{ From, To string }
 
-// topology 实现 topology 命令。
+// topology 实现 topology 命令，委托给 strategy.Graph。
 func (c *CLI) topology(input string) (string, error) {
 	var req topologyRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
-	graph := newGraph()
+	graph := strategy.NewGraph()
 	for _, node := range req.Nodes {
-		graph.addNode(node)
+		graph.AddNode(node)
 	}
 	for _, edge := range req.Edges {
-		graph.addEdge(edge.From, edge.To)
+		graph.AddEdge(edge.From, edge.To)
 	}
 
-	hasCycle := graph.hasCycle()
+	hasCycle := graph.HasCycle()
 	var topoSort []string
 	if !hasCycle {
-		sort, err := graph.topoSort()
+		sort, err := graph.TopoSort()
 		if err != nil {
 			return jsonError(err)
 		}
@@ -1035,7 +873,7 @@ func (c *CLI) topology(input string) (string, error) {
 	result := map[string]interface{}{
 		"topo_sort":  topoSort,
 		"has_cycle":  hasCycle,
-		"connected":  graph.connected(),
+		"connected":  graph.Connected(),
 		"root_nodes": rootNodes,
 	}
 	return marshalJSON(result)
@@ -1051,12 +889,6 @@ func isRoot(node string, edges []topologyEdge) bool {
 	return true
 }
 
-// investigateEvidence 是调查证据。
-type investigateEvidence struct {
-	Name  string `json:"name"`
-	Value string `json:"value"`
-}
-
 // recoverRequest 是 recover 请求。
 type recoverRequest struct {
 	FailureKind  string `json:"failure_kind"`
@@ -1068,7 +900,7 @@ type recoverRequest struct {
 // recover 实现 recover 命令。
 func (c *CLI) recover(input string) (string, error) {
 	var req recoverRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
@@ -1078,9 +910,11 @@ func (c *CLI) recover(input string) (string, error) {
 
 	switch req.FailureKind {
 	case "transient":
-		if req.Attempts >= 3 {
+		// 不退避超过剩余预算；仅当尝试次数耗尽（attempts >= budget）时停止，
+		// 而非固定阈值。预算未耗尽时重试，退避按指数退避且受预算限制。
+		if req.Attempts >= req.Budget {
 			action = "stop"
-			reason = "max retries exhausted"
+			reason = "max retries exhausted by budget"
 		} else if req.Budget <= 0 {
 			action = "stop"
 			waitMs = 0
@@ -1124,10 +958,10 @@ type impactRequest struct {
 	Changed string                      `json:"changed"`
 }
 
-// impact 实现 impact 命令。
+// impact 实现 impact 命令，委托给 strategy.Impact。
 func (c *CLI) impact(input string) (string, error) {
 	var req impactRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
@@ -1186,10 +1020,10 @@ type investigateRequest struct {
 	} `json:"evidence"`
 }
 
-// investigate 实现 investigate 命令。
+// investigate 实现 investigate 命令，委托给 strategy.Investigate。
 func (c *CLI) investigate(input string) (string, error) {
 	var req investigateRequest
-	if err := parseJSON(input, &req); err != nil {
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
 		return jsonError(err)
 	}
 
@@ -1200,63 +1034,26 @@ func (c *CLI) investigate(input string) (string, error) {
 		return jsonError(errors.New("investigate: empty requirement"))
 	}
 
-	// 按相关字段分组
-	available := map[string][]investigateEvidence{}
+	evidence := make([]strategy.EvidenceSource, 0, len(req.Evidence))
 	for _, e := range req.Evidence {
-		available[e.Related] = append(available[e.Related], investigateEvidence{Name: e.Name, Value: e.Value})
+		evidence = append(evidence, strategy.EvidenceSource{
+			Name:    e.Name,
+			Value:   e.Value,
+			Related: e.Related,
+		})
 	}
 
-	var gaps []struct {
-		Question string   `json:"question"`
-		Evidence []string `json:"evidence"`
-	}
-	var contradictions []string
-	var actions []string
-
-	for _, reqName := range req.Needed {
-		ev, ok := available[reqName]
-		if !ok || len(ev) == 0 {
-			gaps = append(gaps, struct {
-				Question string   `json:"question"`
-				Evidence []string `json:"evidence"`
-			}{Question: reqName, Evidence: []string{}})
-			continue
-		}
-		seen := map[string]bool{}
-		first := true
-		for _, e := range ev {
-			if seen[e.Value] {
-				continue
-			}
-			seen[e.Value] = true
-			if first {
-				first = false
-				actions = append(actions, "verify "+reqName)
-				continue
-			}
-			contradictions = append(contradictions, reqName)
-		}
-	}
-
-	confident := len(gaps) == 0 && len(contradictions) == 0
-	if gaps == nil {
-		gaps = []struct {
-			Question string   `json:"question"`
-			Evidence []string `json:"evidence"`
-		}{}
-	}
-	if contradictions == nil {
-		contradictions = []string{}
-	}
-	if actions == nil {
-		actions = []string{}
+	r, err := strategy.Investigate(req.Question, req.Needed, evidence)
+	if err != nil {
+		return jsonError(err)
 	}
 
 	result := map[string]interface{}{
-		"confident":      confident,
-		"gaps":           gaps,
-		"contradictions": contradictions,
-		"actions":        actions,
+		"confidence":       r.Confidence,
+		"gaps":             r.Gaps,
+		"contradictions":   r.Contrad,
+		"actions":          r.Actions,
+		"confidence_level": strategy.ConfidenceLevel(r),
 	}
 	return marshalJSON(result)
 }

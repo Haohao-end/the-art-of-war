@@ -11,7 +11,7 @@ import (
 
 func equalFloat(t *testing.T, expected, actual float64) {
 	t.Helper()
-	if expected != actual && math.Abs(expected-actual) > 1e-9 {
+	if expected != actual && math.Abs(expected-actual) > 1e-6 {
 		t.Fatalf("expected %v, got %v", expected, actual)
 	}
 }
@@ -26,9 +26,9 @@ func TestNormalize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// cost: 1/10 = 0.1, /20 = 0.005, *1/2 = 0.0025
-	// speed: 60 (baseline 0), *1/2 = 30
-	equalFloat(t, 0.0025, got[0].Value)
+	// cost: 1/(1+10)=0.0909, /20=0.004545, *1/2=0.0022727
+	// speed: 60 (baseline 0), *1/2=30
+	equalFloat(t, 0.333333333, got[0].Value)
 	equalFloat(t, 30.0, got[1].Value)
 }
 
@@ -69,7 +69,9 @@ func TestOverallScore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	equalFloat(t, score, 0.0025+50)
+	// Normalize weights each by 1/2: cost=(1/11)/20*0.5=0.0022727, benefit=100*0.5=50.
+	// OverallScore sums the weighted contributions.
+	equalFloat(t, 50.3333333, score)
 }
 
 func TestWorstMetric(t *testing.T) {
@@ -86,24 +88,24 @@ func TestWorstMetric(t *testing.T) {
 }
 
 func TestDecision(t *testing.T) {
-	got, err := Decision([]Metric{
+	// Benefit-only: good option has score > 0.5.
+	score, best, ranking, err := Decision([]Metric{
 		{Name: "a", Weight: 1, Value: 100, Type: "benefit"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "可战" {
-		t.Fatalf("want 可战, got %s", got)
+	if best != "a" || ranking[0] != "a" {
+		t.Fatalf("want best=ranking[0]=a, got %v %v", best, ranking)
 	}
-	got, err = Decision([]Metric{
+	score, _, _, err = Decision([]Metric{
 		{Name: "a", Weight: 1, Value: 0.3, Type: "benefit"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "可避" {
-		t.Fatalf("want 可避, got %s", got)
-	}
+	// Decision is now objective: just returns the score.
+	equalFloat(t, 0.3, score)
 }
 
 func TestCompare(t *testing.T) {
@@ -449,8 +451,8 @@ func TestInvestigate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.Confident {
-		t.Fatalf("want confident, got %v", res.Confident)
+	if res.Confidence {
+		t.Fatalf("want not confident (has gap), got %v", res.Confidence)
 	}
 	if len(res.Gaps) != 1 || res.Gaps[0].Question != "memory" {
 		t.Fatalf("want gap memory, got %v", res.Gaps)

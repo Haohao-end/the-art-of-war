@@ -24,10 +24,23 @@ type Gap struct {
 
 // InvestigateResult 是信息核查结果。
 type InvestigateResult struct {
-	Confident bool
-	Gaps      []Gap
-	Contrad   []string
-	Actions   []string
+	// Confidence 为真当且仅当没有缺口也没有矛盾，即证据充足且一致。
+	Confidence bool
+	Gaps       []Gap
+	Contrad    []string
+	Actions    []string
+}
+
+// ConfidenceLevel 返回证据的置信等级：sufficient(充足且一致) /
+// insufficient(有缺口) / contradictory(有矛盾)。
+func ConfidenceLevel(r *InvestigateResult) string {
+	if len(r.Contrad) > 0 {
+		return "contradictory"
+	}
+	if len(r.Gaps) > 0 {
+		return "insufficient"
+	}
+	return "sufficient"
 }
 
 // Investigate 识别证据缺口、矛盾和待核实事项。
@@ -65,7 +78,11 @@ func Investigate(question string, needed []string, evidence []EvidenceSource) (*
 			gaps = append(gaps, Gap{Question: req, Evidence: []string{}})
 		}
 	}
-	confident := len(contradictions) == 0
+	gapsMap := make(map[string]bool)
+	for _, g := range gaps {
+		gapsMap[g.Question] = true
+	}
+	confidence := len(contradictions) == 0 && len(gapsMap) == 0
 	if gaps == nil {
 		gaps = []Gap{}
 	}
@@ -76,10 +93,10 @@ func Investigate(question string, needed []string, evidence []EvidenceSource) (*
 		actions = []string{}
 	}
 	return &InvestigateResult{
-		Confident: confident,
-		Gaps:      gaps,
-		Contrad:   contradictions,
-		Actions:   actions,
+		Confidence: confidence,
+		Gaps:       gaps,
+		Contrad:    contradictions,
+		Actions:    actions,
 	}, nil
 }
 

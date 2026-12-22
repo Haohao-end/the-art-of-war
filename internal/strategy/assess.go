@@ -17,7 +17,26 @@ type Metric struct {
 	Type     string // benefit 或 cost
 }
 
+// benefitScore 是收益度量的归属值。
+// baseline>0 时取相对值 value/baseline（单位无关，>1 表示优于基线）。
+func benefitScore(value, baseline float64) float64 {
+	if baseline > 0 {
+		return value / baseline
+	}
+	return value
+}
+
+// costScore 是成本度量的归属值：value=0 时为最好(1.0)，value 越大越差。
+// baseline>0 时取 1/(1+value/baseline)，单位无关且避免除以零。
+func costScore(value, baseline float64) float64 {
+	if baseline > 0 {
+		return 1.0 / (1.0 + value/baseline)
+	}
+	return 1.0 / (1.0 + value)
+}
+
 // Normalize 将度量归一化后加权。权重须非负，总权须为正。
+// benefit 类型用 benefitScore，cost 类型用 costScore；两者均经权重归一。
 func Normalize(metrics []Metric) ([]Metric, error) {
 	if len(metrics) == 0 {
 		return nil, ErrNoMetrics
@@ -34,18 +53,16 @@ func Normalize(metrics []Metric) ([]Metric, error) {
 	}
 	result := make([]Metric, 0, len(metrics))
 	for _, m := range metrics {
-		norm := m.Value
-		if m.Type == "cost" {
-			if m.Value != 0 {
-				norm = 1.0 / m.Value
-			}
-		}
-		if m.BaseLine != 0 {
-			norm = norm / m.BaseLine
+		var score float64
+		switch m.Type {
+		case "cost":
+			score = costScore(m.Value, m.BaseLine)
+		default:
+			score = benefitScore(m.Value, m.BaseLine)
 		}
 		result = append(result, Metric{
 			Name:  m.Name,
-			Value: norm * m.Weight / totalWeight,
+			Value: score * m.Weight / totalWeight,
 		})
 	}
 	return result, nil
@@ -141,18 +158,24 @@ func Compare(white, black []Metric) (CompareResult, error) {
 	return CompareResult{White: wScore, Black: bScore, ByWhat: byWhat}, nil
 }
 
-// Decision 返回决策建议。score >= 0.7 可战，>= 0.4 待观，否则可避。
-func Decision(metrics []Metric) (string, error) {
-	score, err := OverallScore(metrics)
+// Decision 返回客观评估结果：整体得分、最优方案与排序。
+// 固定阈值（如 0.7 可战）依赖领域偏好，不在算法层硬编码；
+// 需要分类的用户可自己按阈值判断，或使用 OptionalThresholds。
+func Decision(metrics []Metric) (float64, string, []string, error) {
+	scores, err := Normalize(metrics)
 	if err != nil {
-		return "", err
+		return 0, "", nil, err
 	}
-	switch {
-	case score >= 0.7:
-		return "可战", nil
-	case score >= 0.4:
-		return "待观", nil
-	default:
-		return "可避", nil
+	sort.Slice(scores, func(i, j int) bool {
+		return scores[i].Value > scores[j].Value
+	})
+	overall := 0.0
+	for _, m := range scores {
+		overall += m.Value
 	}
+	ranking := make([]string, len(scores))
+	for i, m := range scores {
+		ranking[i] = m.Name
+	}
+	return overall, ranking[0], ranking, nil
 }

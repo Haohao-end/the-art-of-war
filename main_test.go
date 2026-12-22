@@ -163,6 +163,17 @@ func TestAdaptCommand(t *testing.T) {
 	}
 }
 
+func TestAdaptNoFirstItemBias(t *testing.T) {
+	// 不以输入顺序取首项，按字典序选择候选。
+	output, code := testCLI(t, []string{"adapt"}, `{"current_plan":"A","alternatives":["C","B"],"constraints_changed":["latency"],"observations":{"latency":"high"}}`)
+	if code != 0 {
+		t.Fatalf("adapt exit %d: %s", code, output)
+	}
+	if !strings.Contains(output, `"plan":"B"`) {
+		t.Fatalf("want plan B (sorted), got: %s", output)
+	}
+}
+
 func TestObserveCommand(t *testing.T) {
 	output, code := testCLI(t, []string{"observe"}, `{"metrics":[{"name":"cpu","values":[50,55,60]}],"baseline":{"cpu":50},"threshold":10}`)
 	if code != 0 {
