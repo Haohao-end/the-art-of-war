@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Art of War — Ancient wisdom, modern strategy. Sun Tzu's strategic principles as a deterministic decision skill.">
+<meta name="theme-color" content="#ffffff">
+<title>The Art of War — 孙子兵法</title>
+<style>
+  :root {
+    --ink: #1a1712; /* warm black */
+    --paper: #f7f4ed; /* rice paper */
+    --stone: #8a8478; /* stone gray */
+    --red: #a83a2c; /* restrained cinnabar red */
+    --line: rgba(26, 23, 18, .12);
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+    --display: clamp(2rem, 5.5vw, 4.5rem);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    min-height: 100vh;
+    font-size: 1.12rem;
+    line-height: 1.75;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 800px; margin: 0 auto; padding: 5rem 1.8rem 4rem; }
+  header { padding-top: 4.5rem; padding-bottom: 3rem; }
+  .eyebrow {
+    font-size: .8rem;
+    letter-spacing: .18em;
+    color: var(--stone);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  h1 {
+    font-size: var(--display);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    margin-bottom: .6rem;
+  }
+  .cn-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-style: normal;
+  }
+  .subtitle {
+    font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+    line-height: 1.5;
+    color: #3d3630;
+    max-width: 62ch;
+  }
+  hr { border: none; border-top: 1px solid var(--line); margin: 2.8rem 0; }
+  nav { display: flex; gap: 2rem; align-items: center; margin-bottom: 2.4rem; flex-wrap: wrap; }
+  nav a { color: var(--stone); text-decoration: none; font-size: .95rem; transition: color .2s; }
+  nav a:hover { color: var(--ink); }
+  .btn {
+    display: inline-block;
+    padding: .75rem 1.8rem;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: .95rem;
+    transition: background .2s, color .2s;
+  }
+  .btn:hover { background: var(--ink); color: var(--paper); }
+  .btn.red { border-color: var(--red); color: var(--red); }
+  .btn.red:hover { background: var(--red); color: var(--paper); }
+
+  /* Sections */
+  section { padding: 2rem 0; }
+  section h2 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    letter-spacing: -.01em;
+  }
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .chapter-card {
+    background: var(--paper);
+    padding: 1.5rem 1.4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    transition: background .2s;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .chapter-card:hover { background: #efebe3; }
+  .chapter-num {
+    font-size: .75rem;
+    letter-spacing: .2em;
+    color: var(--stone);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .chapter-name {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    font-weight: 400;
+  }
+  .chapter-desc {
+    font-size: .88rem;
+    color: #6b6358;
+    margin-top: .25rem;
+  }
+  .chapter-arrow { color: var(--stone); font-size: .9rem; flex-shrink: 0; }
+
+  /* Lab preview */
+  .lab-preview {
+    margin-top: 1rem;
+  }
+  .lab-preview p {
+    max-width: 64ch;
+    color: #3d3630;
+    margin-bottom: 1.4rem;
+  }
+
+  /* Features */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .feature { padding: 1.4rem 0; border-top: 1px solid var(--line); }
+  .feature h3 { font-size: 1.05rem; font-weight: 650; margin-bottom: .5rem; }
+  .feature p { font-size: .92rem; color: #6b6358; max-width: 56ch; }
+
+  footer { color: var(--stone); font-size: .85rem; padding: 3rem 0 2rem; }
+  footer a { color: #6b6358; text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+
+  @media (min-width: 640px) {
+    .chapter-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <nav aria-label="Main">
+      <a href="#lab" id="nav-Lab">Laboratory</a>
+      <a href="#chapters" id="nav-Chapters">Chapters</a>
+      <a href="https://github.com/Haohao-end/the-art-of-war" target="_blank" rel="noopener" id="nav-GitHub">GitHub</a>
+    </nav>
+    <p class="eyebrow">MIT · Sun Tzu · 13 Chapters</p>
+    <h1>The Art of War<span class="cn-title"> 孙子兵法</span></h1>
+    <p class="subtitle">Ancient wisdom. Modern strategy.</p>
+  </header>
+
+  <hr>
+
+  <section id="lab">
+    <h2 id="lab-title">Strategic Laboratory</h2>
+    <p id="lab-desc">
+      A deterministic decision laboratory powered by the original Go strategy core.
+      Select options, assign weighted metrics, and receive an objective ranking based on Sun Tzu's first chapter.
+    </p>
+    <div class="lab-preview">
+      <a class="btn" href="lab.html" id="btn-EnterLab">Enter Laboratory</a>
+      <a class="btn red" href="https://github.com/Haohao-end/the-art-of-war" target="_blank" rel="noopener" id="btn-Source">View Source</a>
+    </div>
+    <div class="features">
+      <div class="feature">
+        <h3 id="feat-1-title">13 Strategic Functions</h3>
+        <p id="feat-1-desc">A decision function for each chapter: assess, budget, reuse, guard, schedule, prioritize, conflicts, adapt, observe, topology, recover, impact, investigate.</p>
+      </div>
+      <div class="feature">
+        <h3 id="feat-2-title">Deterministic Results</h3>
+        <p id="feat-2-desc">No randomness, no black boxes. Every result is reproducible from the input metrics you provide.</p>
+      </div>
+      <div class="feature">
+        <h3 id="feat-3-title">Local Computation</h3>
+        <p id="feat-3-desc">Strategic calculation runs entirely in your browser via Go compiled to WebAssembly. No data leaves your device.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr>
+
+  <section id="chapters">
+    <h2 id="chapters-title">The Thirteen Chapters</h2>
+    <div class="chapter-grid">
+      <a class="chapter-card" href="#ch1" data-target="ch1">
+        <div><div class="chapter-num">01 / 13</div><div class="chapter-name">始计篇</div><div class="chapter-desc">Planning — assess and rank</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch2" data-target="ch2">
+        <div><div class="chapter-num">02 / 13</div><div class="chapter-name">作战篇</div><div class="chapter-desc">Waging war — manage resources</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch3" data-target="ch3">
+        <div><div class="chapter-num">03 / 13</div><div class="chapter-name">谋攻篇</div><div class="chapter-desc">Attack by planning — reuse and coverage</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch4" data-target="ch4">
+        <div><div class="chapter-num">04 / 13</div><div class="chapter-name">军形篇</div><div class="chapter-desc">Military posture — check prerequisites</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch5" data-target="ch5">
+        <div><div class="chapter-num">05 / 13</div><div class="chapter-name">兵势篇</div><div class="chapter-desc">Military energy — schedule and energy</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch6" data-target="ch6">
+        <div><div class="chapter-num">06 / 13</div><div class="chapter-name">虚实篇</div><div class="chapter-desc">Weakness and strength — prioritize</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch7" data-target="ch7">
+        <div><div class="chapter-num">07 / 13</div><div class="chapter-name">军争篇</div><div class="chapter-desc">Military contention — find conflicts</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch8" data-target="ch8">
+        <div><div class="chapter-num">08 / 13</div><div class="chapter-name">九变篇</div><div class="chapter-desc">The nine variations — adapt strategy</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch9" data-target="ch9">
+        <div><div class="chapter-num">09 / 13</div><div class="chapter-name">行军篇</div><div class="chapter-desc">Marching — observe the environment</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch10" data-target="ch10">
+        <div><div class="chapter-num">10 / 13</div><div class="chapter-name">地形篇</div><div class="chapter-desc">Terrain — analyze the graph</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch11" data-target="ch11">
+        <div><div class="chapter-num">11 / 13</div><div class="chapter-name">九地篇</div><div class="chapter-desc">Nine grounds — failure recovery</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch12" data-target="ch12">
+        <div><div class="chapter-num">12 / 13</div><div class="chapter-name">火攻篇</div><div class="chapter-desc">Attack by fire — change impact</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+      <a class="chapter-card" href="#ch13" data-target="ch13">
+        <div><div class="chapter-num">13 / 13</div><div class="chapter-name">用间篇</div><div class="chapter-desc">The use of spies — investigate gaps</div></div>
+        <span class="chapter-arrow">→</span>
+      </a>
+    </div>
+  </section>
+
+  <hr>
+
+  <footer>
+    <div style="display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; align-items:center;">
+      <span><a href="https://github.com/Haohao-end/the-art-of-war" target="_blank" rel="noopener">Source on GitHub ↗</a></span>
+      <span>MIT License · <a href="https://github.com/Haohao-end/the-art-of-war/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a></span>
+    </div>
+  </footer>
+</div>
+</body>
+</html>
