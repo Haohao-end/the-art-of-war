@@ -59,6 +59,7 @@
   nav { display: flex; gap: 2rem; align-items: center; margin-bottom: 2.4rem; flex-wrap: wrap; }
   nav a { color: var(--stone); text-decoration: none; font-size: .95rem; transition: color .2s; }
   nav a:hover { color: var(--ink); }
+  nav a[href^="#"] { color: var(--ink); }
   .btn {
     display: inline-block;
     padding: .75rem 1.8rem;
@@ -198,55 +199,55 @@
   <section id="chapters">
     <h2 id="chapters-title">The Thirteen Chapters</h2>
     <div class="chapter-grid">
-      <a class="chapter-card" href="#ch1" data-target="ch1">
+      <a class="chapter-card" href="#ch1" data-target="ch1" id="ch1">
         <div><div class="chapter-num">01 / 13</div><div class="chapter-name">始计篇</div><div class="chapter-desc">Planning — assess and rank</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch2" data-target="ch2">
+      <a class="chapter-card" href="#ch2" data-target="ch2" id="ch2">
         <div><div class="chapter-num">02 / 13</div><div class="chapter-name">作战篇</div><div class="chapter-desc">Waging war — manage resources</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch3" data-target="ch3">
+      <a class="chapter-card" href="#ch3" data-target="ch3" id="ch3">
         <div><div class="chapter-num">03 / 13</div><div class="chapter-name">谋攻篇</div><div class="chapter-desc">Attack by planning — reuse and coverage</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch4" data-target="ch4">
+      <a class="chapter-card" href="#ch4" data-target="ch4" id="ch4">
         <div><div class="chapter-num">04 / 13</div><div class="chapter-name">军形篇</div><div class="chapter-desc">Military posture — check prerequisites</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch5" data-target="ch5">
+      <a class="chapter-card" href="#ch5" data-target="ch5" id="ch5">
         <div><div class="chapter-num">05 / 13</div><div class="chapter-name">兵势篇</div><div class="chapter-desc">Military energy — schedule and energy</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch6" data-target="ch6">
+      <a class="chapter-card" href="#ch6" data-target="ch6" id="ch6">
         <div><div class="chapter-num">06 / 13</div><div class="chapter-name">虚实篇</div><div class="chapter-desc">Weakness and strength — prioritize</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch7" data-target="ch7">
+      <a class="chapter-card" href="#ch7" data-target="ch7" id="ch7">
         <div><div class="chapter-num">07 / 13</div><div class="chapter-name">军争篇</div><div class="chapter-desc">Military contention — find conflicts</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch8" data-target="ch8">
+      <a class="chapter-card" href="#ch8" data-target="ch8" id="ch8">
         <div><div class="chapter-num">08 / 13</div><div class="chapter-name">九变篇</div><div class="chapter-desc">The nine variations — adapt strategy</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch9" data-target="ch9">
+      <a class="chapter-card" href="#ch9" data-target="ch9" id="ch9">
         <div><div class="chapter-num">09 / 13</div><div class="chapter-name">行军篇</div><div class="chapter-desc">Marching — observe the environment</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch10" data-target="ch10">
+      <a class="chapter-card" href="#ch10" data-target="ch10" id="ch10">
         <div><div class="chapter-num">10 / 13</div><div class="chapter-name">地形篇</div><div class="chapter-desc">Terrain — analyze the graph</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch11" data-target="ch11">
+      <a class="chapter-card" href="#ch11" data-target="ch11" id="ch11">
         <div><div class="chapter-num">11 / 13</div><div class="chapter-name">九地篇</div><div class="chapter-desc">Nine grounds — failure recovery</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch12" data-target="ch12">
+      <a class="chapter-card" href="#ch12" data-target="ch12" id="ch12">
         <div><div class="chapter-num">12 / 13</div><div class="chapter-name">火攻篇</div><div class="chapter-desc">Attack by fire — change impact</div></div>
         <span class="chapter-arrow">→</span>
       </a>
-      <a class="chapter-card" href="#ch13" data-target="ch13">
+      <a class="chapter-card" href="#ch13" data-target="ch13" id="ch13">
         <div><div class="chapter-num">13 / 13</div><div class="chapter-name">用间篇</div><div class="chapter-desc">The use of spies — investigate gaps</div></div>
         <span class="chapter-arrow">→</span>
       </a>
@@ -260,7 +261,27 @@
       <span><a href="https://github.com/Haohao-end/the-art-of-war" target="_blank" rel="noopener">Source on GitHub ↗</a></span>
       <span>MIT License · <a href="https://github.com/Haohao-end/the-art-of-war/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a></span>
     </div>
+    <nav style="display:flex; flex-wrap:wrap; gap:.6rem 1rem; margin-top:1.2rem;" aria-label="Chapters">
+      <a href="#ch1" id="nav-ch1">始计篇</a><a href="#ch2" id="nav-ch2">作战篇</a>
+      <a href="#ch3" id="nav-ch3">谋攻篇</a><a href="#ch4" id="nav-ch4">军形篇</a>
+      <a href="#ch5" id="nav-ch5">兵势篇</a><a href="#ch6" id="nav-ch6">虚实篇</a>
+      <a href="#ch7" id="nav-ch7">军争篇</a><a href="#ch8" id="nav-ch8">九变篇</a>
+      <a href="#ch9" id="nav-ch9">行军篇</a><a href="#ch10" id="nav-ch10">地形篇</a>
+      <a href="#ch11" id="nav-ch11">九地篇</a><a href="#ch12" id="nav-ch12">火攻篇</a>
+      <a href="#ch13" id="nav-ch13">用间篇</a>
+    </nav>
   </footer>
 </div>
+<script>
+document.querySelectorAll('a[href^="#ch"]').forEach(function (a) {
+  a.addEventListener('click', function (e) {
+    e.preventDefault();
+    var target = document.querySelector(this.getAttribute('href'));
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+</script>
 </body>
 </html>

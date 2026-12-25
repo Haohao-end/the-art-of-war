@@ -157,26 +157,31 @@
   <div id="wasm-error" style="display:none; color:var(--red); margin:1.5rem 0; font-size:.95rem;"></div>
 </div>
 
+<script src="wasm_exec.js"></script>
 <script>
-// Minimal WASM loader. In production, use wasm_exec.js from the Go toolchain.
-// Here we use a hand-written bridge that loads the .wasm module and
-// instantiates the exported `labInit` function (registered by lab.go).
+// Official Go WASM bridge using wasm_exec.js from the Go SDK.
+// The Go WASM module registers `artOfWar` on the JS global scope via main();
+// this bridge runs the Go runtime and exposes the function to the page.
 (function () {
-  var wasmUrl = './wasm/wasm.wasm';
   var artOfWar = null;
 
   async function loadWasm() {
     try {
-      var resp = await fetch(wasmUrl);
-      var buffer = await resp.arrayBuffer();
-      var result = await WebAssembly.instantiate(buffer, {});
-      artOfWar = result.instance.exports.artOfWar;
+      var go = new Go();
+      var resp = await fetch('wasm.wasm');
+      var bytes = await resp.arrayBuffer();
+      var module = await WebAssembly.instantiate(bytes, go.importObject);
+      go.run(module.instance);
+      artOfWar = function (inputJson) {
+        return window.artOfWar(inputJson);
+      };
       document.getElementById('wasm-error').style.display = 'none';
     } catch (e) {
       document.getElementById('wasm-error').style.display = 'block';
       document.getElementById('wasm-error').textContent = 'WASM load failed: ' + e.message;
     }
   }
+
   loadWasm();
 
   var OPTION_COUNT = 2; // default two options

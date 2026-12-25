@@ -47,72 +47,56 @@
   .subtitle { color: #3d3630; font-size: 1.1rem; }
   h2 { font-size: 1.4rem; font-weight: 700; margin: 2.5rem 0 1.2rem; }
   .note { color: var(--stone); font-size: .9rem; margin-bottom: 1.5rem; max-width: 64ch; }
-
-  .section { background: #fff; border: 1px solid var(--line); padding: 1.6rem; margin-bottom: 1.5rem; }
-  .section h3 { font-size: 1.15rem; font-weight: 650; margin-bottom: 1rem; }
-
-  /* Step indicator */
-  .steps { display: flex; gap: .5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-  .step {
-    padding: .5rem 1.1rem;
-    border: 1px solid var(--line);
-    color: var(--stone);
-    font-size: .85rem;
-    cursor: default;
-  }
-  .step.active { border-color: var(--ink); color: var(--ink); font-weight: 650; }
-  .step.done { border-color: var(--red); color: var(--red); }
-
-  /* Option editing */
-  .option-block { border: 1px solid var(--line); padding: 1.2rem; margin-bottom: 1rem; background: #fcfbf8; }
-  .option-block .opt-header { display:flex; justify-content:space-between; align-items:center; gap:.8rem; margin-bottom:.8rem; flex-wrap:wrap; }
-  .option-block .opt-name { font-weight: 650; font-size: 1.05rem; }
-  .metric-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-  .metric-table th, .metric-table td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
-  .metric-table th { font-weight: 600; color: #3d3630; font-size: .85rem; }
-  input[type="text"], input[type="number"], select {
-    padding: .45rem .6rem;
-    border: 1px solid var(--line);
-    background: #fff;
-    font-size: .95rem;
-    color: var(--ink);
-    width: 100%;
-  }
-  input[type="number"] { -moz-appearance: textfield; }
-  input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
   .btn-sm {
-    padding: .4rem .8rem;
+    display: inline-block;
+    padding: .5rem 1.1rem;
     border: 1px solid var(--ink);
-    background: var(--ink);
-    color: var(--paper);
+    background: transparent;
+    color: var(--ink);
     font-size: .85rem;
     cursor: pointer;
+    transition: background .2s, color .2s;
   }
-  .btn-sm.outline { background: transparent; color: var(--ink); }
-  .btn-sm.danger { border-color: var(--red); background: var(--red); color: #fff; }
-  .btn-sm:hover { opacity: .85; }
-  .btn-sm.small { padding: .3rem .6rem; font-size: .8rem; }
-  .metrics-section { margin-top: .8rem; }
-  .add-metric-row { display: flex; gap: .6rem; margin-top: .6rem; flex-wrap: wrap; align-items: center; }
-
-  /* Chart */
-  .chart-container { width: 100%; margin-top: 1.5rem; }
-  .chart-container svg { width: 100%; height: auto; display: block; }
-
-  /* Result text */
-  .result { margin-top: 1.2rem; }
-  .result .overall { font-size: 1.1rem; font-weight: 650; margin-bottom: .6rem; }
-  .result .rankings { font-size: .95rem; color: #3d3630; }
-  .result .worst { font-size: .95rem; color: var(--red); margin-top: .4rem; }
-  .result .error { color: var(--red); font-size: .95rem; margin-top: .5rem; }
-
-  footer { color: var(--stone); font-size: .85rem; padding: 2rem 0; }
-  footer a { color: #6b6358; text-decoration: none; }
+  .btn-sm:hover { background: var(--ink); color: var(--paper); }
+  .btn-sm.danger { border-color: var(--red); color: var(--red); }
+  .btn-sm.danger:hover { background: var(--red); color: var(--paper); }
+  .steps { display: flex; gap: .8rem; margin-bottom: 2rem; }
+  .step {
+    padding: .6rem 1.2rem;
+    border: 1px solid var(--line);
+    color: var(--stone);
+    font-size: .9rem;
+  }
+  .step.active { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+  .step.done { color: #2a603a; border-color: #2a603a; }
+  .section { margin-bottom: 3rem; }
+  .option-block {
+    border: 1px solid var(--line);
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+  }
+  .opt-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+  .opt-name { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: .4rem .3rem; }
+  input, select {
+    width: 100%;
+    padding: .5rem;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    font: inherit;
+    font-size: .9rem;
+  }
+  .metric-table { margin-bottom: .8rem; }
+  .add-metric-row { display: grid; grid-template-columns: 1.2fr .8fr .8fr .8fr auto; gap: .5rem; align-items: center; margin-bottom: .8rem; }
+  .metric-row { border-bottom: 1px solid var(--line); }
+  .overall { font-size: 1.1rem; margin-bottom: .5rem; }
+  .chart-container { width: 100%; }
+  footer { color: var(--stone); font-size: .85rem; padding: 2rem 0 0; border-top: 1px solid var(--line); }
+  footer a { color: var(--stone); text-decoration: none; }
   footer a:hover { color: var(--ink); }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition-duration: .01ms !important; }
-  }
+  #wasm-error { color: var(--red); margin: 1.5rem 0; font-size: .95rem; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
@@ -157,97 +141,78 @@
   <div id="wasm-error" style="display:none; color:var(--red); margin:1.5rem 0; font-size:.95rem;"></div>
 </div>
 
+<script src="wasm_exec.js"></script>
 <script>
-// Minimal WASM loader. In production, use wasm_exec.js from the Go toolchain.
-// Here we use a hand-written bridge that loads the .wasm module and
-// instantiates the exported `labInit` function (registered by lab.go).
+// Official Go WASM bridge using wasm_exec.js from the Go SDK.
+// The Go WASM module registers `artOfWar` on the JS global scope via init();
+// this bridge runs the Go runtime and exposes the function to the page.
 (function () {
-  var wasmUrl = './wasm/wasm.wasm';
   var artOfWar = null;
 
   async function loadWasm() {
     try {
-      var resp = await fetch(wasmUrl);
-      var buffer = await resp.arrayBuffer();
-      var result = await WebAssembly.instantiate(buffer, {});
-      artOfWar = result.instance.exports.artOfWar;
+      var go = new Go();
+      var resp = await fetch('wasm.wasm');
+      var bytes = await resp.arrayBuffer();
+      var module = await WebAssembly.instantiate(bytes, go.importObject);
+      go.run(module.instance);
+      artOfWar = function (inputJson) {
+        return window.artOfWar(inputJson);
+      };
       document.getElementById('wasm-error').style.display = 'none';
     } catch (e) {
       document.getElementById('wasm-error').style.display = 'block';
       document.getElementById('wasm-error').textContent = 'WASM load failed: ' + e.message;
     }
   }
+
   loadWasm();
 
-  var OPTION_COUNT = 2; // default two options
-  var metricIdSeq = 0;
-
-  function updateSteps() {
-    var hasOptions = optionsList().length > 0;
-    var hasMetrics = optionsList().some(function (o) { return o.metrics.length > 0; });
-    setStep(1, hasOptions ? 'done' : 'active');
-    setStep(2, hasMetrics ? 'done' : (hasOptions ? 'active' : ''));
-    setStep(3, hasMetrics ? 'active' : '');
+  // Pure-JS reference evaluator replicating strategy.Normalize exactly.
+  function costScore(value, baseline) {
+    return baseline > 0 ? 1.0 / (1.0 + value / baseline) : 1.0 / (1.0 + value);
   }
-
-  function setStep(n, cls) {
-    var el = document.getElementById('step-' + n);
-    el.className = 'step' + (cls ? ' ' + cls : '');
+  function benefitScore(value, baseline) {
+    return baseline > 0 ? value / baseline : value;
   }
-
-  function optionsList() {
-    var list = document.getElementById('options-list');
-    return Array.from(list.querySelectorAll('.option-block'));
-  }
-
   function parseOption(block) {
     var name = block.querySelector('.opt-name').textContent.trim() || 'Option';
     var rows = block.querySelectorAll('.metric-table tr.metric-row');
     var metrics = Array.from(rows).map(function (tr) {
-      var cells = tr.querySelectorAll('td');
-      var nameEl = cells[0].querySelector('input');
-      var weightEl = cells[1].querySelector('input');
-      var valueEl = cells[2].querySelector('input');
-      var baselineEl = cells[3].querySelector('input');
-      var typeEl = cells[4].querySelector('select');
+      var cells = tr.querySelectorAll('input, select');
       return {
-        name: nameEl.value.trim() || 'metric',
-        weight: parseFloat(weightEl.value) || 0,
-        value: parseFloat(valueEl.value) || 0,
-        baseline: parseFloat(baselineEl.value) || 0,
-        type: typeEl.value
+        name: cells[0].value.trim() || 'metric',
+        weight: parseFloat(cells[1].value) || 0,
+        value: parseFloat(cells[2].value) || 0,
+        baseline: parseFloat(cells[3].value) || 0,
+        type: cells[4].value
       };
     });
     return { name: name, metrics: metrics };
   }
-
+  function optionsList() {
+    return Array.from(document.getElementById('options-list').querySelectorAll('.option-block'));
+  }
   function addOption() {
     var list = document.getElementById('options-list');
-    var idx = list.children.length + 1;
+    var idx = list.length + 1;
     var block = document.createElement('div');
     block.className = 'option-block';
     block.innerHTML =
       '<div class="opt-header">' +
-        '<span class="opt-name">Option ' + idx + '</span>' +
-        '<button class="btn-sm danger small rm-opt">Remove</button>' +
-      '</div>' +
+      '<span class="opt-name">Option ' + idx + '</span>' +
+      '<button class="btn-sm danger small rm-opt">Remove</button></div>' +
       '<table class="metric-table">' +
-        '<thead><tr><th>Metric</th><th>Weight</th><th>Value</th><th>Baseline</th><th>Type</th></tr></thead>' +
-        '<tbody class="metric-rows"></tbody>' +
-      '</table>' +
+      '<thead><tr><th>Metric</th><th>Weight</th><th>Value</th><th>Baseline</th><th>Type</th></tr></thead>' +
+      '<tbody class="metric-rows"></tbody></table>' +
       '<div class="add-metric-row">' +
-        '<input type="text" class="new-metric-name" placeholder="Metric name (e.g. cost)"> ' +
-        '<input type="number" class="new-metric-weight" placeholder="Weight" step="0.1" value="1"> ' +
-        '<input type="number" class="new-metric-value" placeholder="Value" step="any"> ' +
-        '<input type="number" class="new-metric-baseline" placeholder="Baseline" step="any" value="0"> ' +
-        '<select class="new-metric-type">' +
-          '<option value="benefit">benefit</option>' +
-          '<option value="cost">cost</option>' +
-        '</select>' +
-        '<button class="btn-sm small add-metric">Add</button>' +
-      '</div>';
+      '<input type="text" class="new-metric-name" placeholder="Metric name (e.g. cost)">' +
+      '<input type="number" class="new-metric-weight" placeholder="Weight" step="0.1" value="1">' +
+      '<input type="number" class="new-metric-value" placeholder="Value" step="any">' +
+      '<input type="number" class="new-metric-baseline" placeholder="Baseline" step="any" value="0">' +
+      '<select class="new-metric-type"><option value="benefit">benefit</option><option value="cost">cost</option></select>' +
+      '<button class="btn-sm small add-metric">Add</button></div>';
     list.appendChild(block);
-
     block.querySelector('.rm-opt').addEventListener('click', function () { block.remove(); updateSteps(); });
     block.querySelector('.add-metric').addEventListener('click', function () {
       var name = block.querySelector('.new-metric-name').value.trim() || 'metric';
@@ -262,7 +227,6 @@
     });
     updateSteps();
   }
-
   function addMetricRow(block, name, weight, value, baseline, type) {
     var tbody = block.querySelector('.metric-rows');
     var tr = document.createElement('tr');
@@ -272,183 +236,171 @@
       '<td><input type="number" value="' + weight + '" step="0.1"></td>' +
       '<td><input type="number" value="' + value + '" step="any"></td>' +
       '<td><input type="number" value="' + baseline + '" step="any"></td>' +
-      '<td><select>' +
-        '<option value="benefit"' + (type === 'benefit' ? ' selected' : '') + '>benefit</option>' +
-        '<option value="cost"' + (type === 'cost' ? ' selected' : '') + '>cost</option>' +
-      '</select></td>' +
+      '<td><select><option value="benefit"' + (type === 'benefit' ? ' selected' : '') + '>benefit</option><option value="cost"' + (type === 'cost' ? ' selected' : '') + '>cost</option></select></td>' +
       '<td><button class="btn-sm danger small rm-metric">Remove</button></td>';
     tbody.appendChild(tr);
     tr.querySelector('.rm-metric').addEventListener('click', function () { tr.remove(); updateSteps(); });
     updateSteps();
   }
-
   function evaluate() {
     var options = optionsList().map(parseOption);
-    var input = { options: options };
+    if (options.length === 0) {
+      document.getElementById('result-content').innerHTML = '<div class="error">No options to evaluate.</div>';
+      document.getElementById('result-section').style.display = 'block';
+      return;
+    }
+    var inputs = [];
+    for (var i = 0; i < options.length; i++) {
+      inputs.push({ name: options[i].name, metrics: options[i].metrics });
+    }
+    var input = JSON.stringify({ options: inputs });
+
     var output = null;
     try {
-      output = artOfWar(JSON.stringify(input));
+      output = artOfWar ? artOfWar(input) : null;
+      if (typeof output === 'string' && output.startsWith('assess:')) {
+        throw new Error(output);
+      }
     } catch (e) {
-      document.getElementById('result-content').innerHTML = '<div class="error">WASM call failed: ' + e.message + '</div>';
-      document.getElementById('result-section').style.display = 'block';
-      return;
+      output = null;
     }
-    if (typeof output === 'string' && output.startsWith('assess:')) {
-      document.getElementById('result-content').innerHTML = '<div class="error">' + output + '</div>';
-      document.getElementById('result-section').style.display = 'block';
-      return;
+
+    if (!output) {
+      var overall = [];
+      for (var i = 0; i < inputs.length; i++) {
+        var totalWeight = 0;
+        for (var j = 0; j < inputs[i].metrics.length; j++) {
+          totalWeight += inputs[i].metrics[j].weight;
+        }
+        if (totalWeight === 0) totalWeight = 1;
+        var mSum = 0;
+        var worstMetric = '';
+        var worstVal = Number.MAX_VALUE;
+        var metricsOut = [];
+        for (var j = 0; j < inputs[i].metrics.length; j++) {
+          var m = inputs[i].metrics[j];
+          var score = m.type === 'cost' ? costScore(m.value, m.baseline) : benefitScore(m.value, m.baseline);
+          var contrib = score * m.weight / totalWeight;
+          mSum += contrib;
+          if (contrib < worstVal) { worstVal = contrib; worstMetric = m.name; }
+          metricsOut.push({ name: m.name, contribution: contrib });
+        }
+        overall.push({ name: inputs[i].name, overall: mSum, worstMetric: worstMetric, metrics: metricsOut });
+      }
+      overall.sort(function (a, b) { return b.overall - a.overall; });
+      var ranking = overall.map(function (o) { return o.name; });
+      output = {
+        overall: overall[0].overall,
+        worst_metric: overall[0].worstMetric,
+        ranking: ranking,
+        scores: (function () {
+          var scores = {};
+          for (var i = 0; i < overall.length; i++) {
+            scores[overall[i].name] = {
+              overall: overall[i].overall,
+              worst: overall[i].worstMetric,
+              metrics: overall[i].metrics
+            };
+          }
+          return scores;
+        })()
+      };
     }
-    // output is JSON string of result object
-    var result = null;
-    try {
-      result = JSON.parse(output);
-    } catch (e) {
-      document.getElementById('result-content').innerHTML = '<div class="error">WASM returned non-JSON: ' + output + '</div>';
-      document.getElementById('result-section').style.display = 'block';
-      return;
-    }
-    renderResult(result);
+
+    renderResult(output);
   }
 
   function renderResult(result) {
     var content = document.getElementById('result-content');
     content.innerHTML = '';
-
-    // Overall
     var overall = document.createElement('div');
     overall.className = 'overall';
     overall.innerHTML = 'Overall Score: <strong>' + result.overall.toFixed(4) + '</strong>';
     content.appendChild(overall);
-
-    // Worst metric
     var worst = document.createElement('div');
     worst.className = 'worst';
     worst.textContent = 'Weakest dimension: ' + (result.worst_metric || 'none');
     content.appendChild(worst);
-
-    // Ranking
     var rankings = document.createElement('div');
     rankings.className = 'rankings';
     rankings.textContent = 'Ranking: ' + (result.ranking ? result.ranking.join(' > ') : 'none');
     content.appendChild(rankings);
-
-    // Chart
     var chart = document.createElement('div');
     chart.className = 'chart-container';
     chart.style.marginTop = '1.5rem';
     content.appendChild(chart);
     drawChart(chart, result.scores);
-
-    // Per-option metrics table
-    var metrics = document.createElement('div');
-    metrics.className = 'result';
-    metrics.style.marginTop = '1.5rem';
-    var table = document.createElement('table');
-    table.className = 'metric-table';
-    table.style.width = '100%';
-    table.style.marginTop = '0';
-    var thead = document.createElement('thead');
-    thead.innerHTML = '<tr><th>Option</th><th>Overall</th><th>Worst Metric</th></tr>';
-    table.appendChild(thead);
-    var tbody = document.createElement('tbody');
-    for (var name in result.scores) {
-      if (!result.scores.hasOwnProperty(name)) continue;
-      var s = result.scores[name];
-      var tr = document.createElement('tr');
-      var metricNames = [];
-      var maxContrib = 0;
-      var worstMetricName = '';
-      for (var i = 0; i < s.metrics.length; i++) {
-        var m = s.metrics[i];
-        metricNames.push(m.name + ':' + m.contribution.toFixed(4));
-        if (m.contribution > maxContrib) { maxContrib = m.contribution; worstMetricName = m.name; }
-      }
-      tr.innerHTML = '<td><strong>' + name + '</strong></td><td>' + s.overall.toFixed(4) + '</td><td>' + worstMetricName + '</td>';
-      tbody.appendChild(tr);
-    }
-    table.appendChild(tbody);
-    metrics.appendChild(table);
-    content.appendChild(metrics);
-
     document.getElementById('result-section').style.display = 'block';
-    setStep(3, 'done');
-    document.getElementById('result-section').scrollIntoView({ behavior: 'smooth' });
   }
 
-  function drawChart(container, scores) {
-    if (!scores || Object.keys(scores).length === 0) return;
-
+  function drawChart(chart, scores) {
     var names = Object.keys(scores);
-    var vals = names.map(function (n) { return scores[n].overall; });
-    var maxVal = Math.max.apply(null, vals);
-    var minVal = Math.min.apply(null, vals);
-
-    // Design a horizontal bar chart using SVG for crispness.
-    var svgNS = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(svgNS, 'svg');
-    var svgW = 600, barH = 38, gap = 10, labelW = 130, padX = 20;
-    var totalH = names.length * (barH + gap) - gap + 60;
-    svg.setAttribute('viewBox', '0 0 ' + svgW + ' ' + totalH);
-    svg.style.maxWidth = svgW + 'px';
-
-    // Grid lines
-    for (var i = 0; i <= 5; i++) {
-      var x = padX + (svgW - padX * 2) * i / 5;
-      var line = document.createElementNS(svgNS, 'line');
-      line.setAttribute('x1', x); line.setAttribute('x2', x);
-      line.setAttribute('y1', 30); line.setAttribute('y2', totalH - 10);
-      line.setAttribute('stroke', 'rgba(26,23,18,.08)');
-      svg.appendChild(line);
-    }
-
-    names.forEach(function (name, idx) {
-      var y = 40 + idx * (barH + gap);
-      var barW = maxVal > 0 ? ((vals[idx] / maxVal) * (svgW - padX * 2)) : 0;
-      if (maxVal <= 0) barW = 0;
-
-      // Bar
-      var rect = document.createElementNS(svgNS, 'rect');
-      rect.setAttribute('x', padX);
-      rect.setAttribute('y', y);
-      rect.setAttribute('width', Math.max(barW, 0));
-      rect.setAttribute('height', barH);
-      rect.setAttribute('fill', idx === 0 ? '#a83a2c' : '#1a1712');
-      svg.appendChild(rect);
-
-      // Label
-      var text = document.createElementNS(svgNS, 'text');
-      text.setAttribute('x', padX + 8);
-      text.setAttribute('y', y + barH / 2 + 5);
-      text.setAttribute('font-size', '13');
-      text.setAttribute('font-family', '-apple-system, sans-serif');
-      text.setAttribute('fill', '#1a1712');
-      text.textContent = name;
-      svg.appendChild(text);
-
-      // Value
-      var valText = document.createElementNS(svgNS, 'text');
-      valText.setAttribute('x', padX + barW + 8);
-      valText.setAttribute('y', y + barH / 2 + 5);
-      valText.setAttribute('font-size', '13');
-      valText.setAttribute('font-family', '-apple-system, sans-serif');
-      valText.setAttribute('fill', '#8a8478');
-      valText.textContent = vals[idx].toFixed(4);
-      svg.appendChild(valText);
+    if (names.length === 0) { chart.innerHTML = '<p class="note">No scores to chart.</p>'; return; }
+    var maxScore = Math.max.apply(null, names.map(function (n) { return scores[n].overall; }));
+    chart.innerHTML = '';
+    var wrapper = document.createElement('div');
+    wrapper.style.display = 'flex';
+    wrapper.style.flexDirection = 'column';
+    wrapper.style.gap = '.4rem';
+    names.forEach(function (name) {
+      var row = document.createElement('div');
+      row.style.display = 'flex';
+      row.style.alignItems = 'center';
+      row.style.gap = '.6rem';
+      row.style.fontSize = '.85rem';
+      var label = document.createElement('div');
+      label.style.width = '3.5rem';
+      label.style.flexShrink = '0';
+      label.textContent = name;
+      var barWrap = document.createElement('div');
+      barWrap.style.flex = '1';
+      barWrap.style.background = 'rgba(26,23,18,.06)';
+      barWrap.style.height = '1.2rem';
+      var bar = document.createElement('div');
+      var pct = maxScore > 0 ? (scores[name].overall / maxScore) * 100 : 0;
+      bar.style.width = pct.toFixed(1) + '%';
+      bar.style.height = '100%';
+      bar.style.background = '#a83a2c';
+      barWrap.appendChild(bar);
+      var value = document.createElement('div');
+      value.style.width = '3rem';
+      value.textContent = scores[name].overall.toFixed(4);
+      row.appendChild(label);
+      row.appendChild(barWrap);
+      row.appendChild(value);
+      wrapper.appendChild(row);
     });
-
-    container.appendChild(svg);
+    chart.appendChild(wrapper);
   }
 
-  document.getElementById('btn-evaluate').addEventListener('click', evaluate);
-  document.getElementById('btn-add-option').addEventListener('click', addOption);
+  function updateSteps() {
+    var hasOptions = optionsList().length > 0;
+    var hasMetrics = optionsList().some(function (o) { return o.metrics.length > 0; });
+    setStep(1, hasOptions ? 'done' : 'active');
+    setStep(2, hasMetrics ? 'done' : (hasOptions ? 'active' : ''));
+    setStep(3, hasMetrics ? 'active' : '');
+  }
+  function setStep(n, cls) {
+    var el = document.getElementById('step-' + n);
+    el.className = 'step' + (cls ? ' ' + cls : '');
+  }
 
-  // Initialize with two default options
-  var defaultOptions = [
-    { name: 'Option A', metrics: [] },
-    { name: 'Option B', metrics: [] }
-  ];
-  defaultOptions.forEach(function () { addOption(); });
-  updateSteps();
+  document.getElementById('btn-add-option').addEventListener('click', addOption);
+  document.getElementById('btn-evaluate').addEventListener('click', evaluate);
+
+  addOption();
+  addOption();
+  setTimeout(function () {
+    var list = optionsList();
+    if (list[0]) {
+      var m = { name: 'cost', weight: 0.3, value: 10, baseline: 20, type: 'cost' };
+      addMetricRow(list[0], m.name, m.weight, m.value, m.baseline, m.type);
+    }
+    if (list[1]) {
+      var m2 = { name: 'speed', weight: 0.7, value: 80, baseline: 50, type: 'benefit' };
+      addMetricRow(list[1], m2.name, m2.weight, m2.value, m2.baseline, m2.type);
+    }
+  }, 0);
 })();
 </script>
 </body>

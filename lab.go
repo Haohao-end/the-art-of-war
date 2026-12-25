@@ -1,5 +1,8 @@
 //go:build js && wasm
 
+// Package main is the WebAssembly entry point for the Art of War strategic laboratory.
+// It registers the `assess` function on the JS global scope so the HTML page can call
+// it with a JSON string and receive the same ranking algorithm as the Go CLI.
 package main
 
 import (
@@ -10,9 +13,9 @@ import (
 	"github.com/Haohao-end/the-art-of-war/internal/strategy"
 )
 
-// labAssess 是 wasm 导出的评估入口。
+// assess 是页面端调用评估算法的入口。
 // 委托给 strategy 包的真实算法，不做任何 JS 层面的重写。
-func labAssess(this js.Value, args []js.Value) interface{} {
+func assess(this js.Value, args []js.Value) interface{} {
 	if len(args) < 1 {
 		return nil
 	}
@@ -126,13 +129,3 @@ func labAssess(this js.Value, args []js.Value) interface{} {
 	return string(out)
 }
 
-// labInit 是 wasm 初始化入口。
-func labInit(this js.Value, args []js.Value) interface{} {
-	js.Global().Set("artOfWar", js.FuncOf(labAssess))
-	return nil
-}
-
-// init 注册 wasm 初始化。
-func init() {
-	js.Global().Set("labInit", js.FuncOf(labInit))
-}
