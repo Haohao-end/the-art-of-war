@@ -189,7 +189,7 @@
 
   function updateSteps() {
     var hasOptions = optionsList().length > 0;
-    var hasMetrics = optionsList().some(function (o) { return o.metrics.length > 0; });
+    var hasMetrics = optionsList().some(function (o) { return o.querySelectorAll('.metric-row').length > 0; });
     setStep(1, hasOptions ? 'done' : 'active');
     setStep(2, hasMetrics ? 'done' : (hasOptions ? 'active' : ''));
     setStep(3, hasMetrics ? 'active' : '');
