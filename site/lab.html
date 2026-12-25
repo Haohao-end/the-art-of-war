@@ -168,7 +168,7 @@
   async function loadWasm() {
     try {
       var go = new Go();
-      var resp = await fetch('wasm.wasm');
+      var resp = await fetch('wasm/wasm.wasm');
       var bytes = await resp.arrayBuffer();
       var module = await WebAssembly.instantiate(bytes, go.importObject);
       go.run(module.instance);
