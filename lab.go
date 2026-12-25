@@ -129,3 +129,9 @@ func assess(this js.Value, args []js.Value) interface{} {
 	return string(out)
 }
 
+func main() {
+	// Register the assess function on the JS global scope so lab.html can call it.
+	js.Global().Set("artOfWar", js.FuncOf(assess))
+	// Keep the Go runtime alive (WASM has no traditional main return).
+	select {}
+}
